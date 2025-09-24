@@ -1,0 +1,121 @@
+import * as cdk from "aws-cdk-lib";
+import { Construct } from "constructs";
+import { DistributionResource } from "./constructs/DistributionResource";
+import { DynamoDBResource } from "./constructs/DynamoDBResource";
+import { OverdueCheckerResource } from "./constructs/OverdueCheckerResource";
+import FrontEndBucketResource from "./constructs/FrontEndBucketResource";
+import { ApiGatewayResource } from "./constructs/ApiGatewayResource";
+import * as s3deploy from "aws-cdk-lib/aws-s3-deployment";
+import * as ssm from "aws-cdk-lib/aws-ssm";
+import { HttpMethod } from "aws-cdk-lib/aws-events";
+import path from "path";
+
+export interface MyStackProps extends cdk.StackProps {
+  stageName: string;
+  domainName: string; // zone name
+  siteName: string; 
+  certificateArn: string; // The ACM certificate arn for the domain
+}
+
+export class MyStack extends cdk.Stack {
+  private dynamoDBResource: DynamoDBResource;
+  public apiGatewayResource: ApiGatewayResource;
+  private distribution: DistributionResource;
+  private frontend: FrontEndBucketResource;
+  private stageName: string;
+
+  constructor(scope: Construct, id: string, props: MyStackProps) {
+    super(scope, id, props);
+    const { stageName, domainName, siteName, certificateArn } = props;
+    this.stageName = stageName;
+
+    this.dynamoDBResource = new DynamoDBResource(this, "dynamodb-resource", {
+      stageName: stageName,
+      region: this.region,
+    });
+
+    // Api Gateway construct
+    this.apiGatewayResource = new ApiGatewayResource(
+      this,
+      "api-gateway-resource",
+      {
+        stageName,
+        dynamoTable: this.dynamoDBResource.table,
+        region: this.region,
+        account: this.account,
+        siteName,
+      }
+    );
+
+    this.frontend = new FrontEndBucketResource(this, {
+      name: `gary-invoice-frontend-bucket-${this.region}-${stageName}`,
+    });
+
+    this.distribution = new DistributionResource(this, {
+      name: "gary-invoice-cloudfront",
+      account: this.account,
+      stageName,
+      domainName,
+      apiUrl: this.apiGatewayResource.apiGatewayUrl,
+      siteName,
+      apiGateway: this.apiGatewayResource.apiGateway,
+      frontEndBucket: this.frontend.getS3Bucket(),
+      certificateArn,
+    });
+
+    new s3deploy.BucketDeployment(this, "website-deployment", {
+      distribution: this.distribution.getDistribution(),
+      sources: [s3deploy.Source.asset(path.resolve("..", "web/dist"))],
+      prune: false,
+      destinationBucket: this.frontend.getS3Bucket(),
+    });
+
+    // Routes
+
+    const clerkSecretKey = ssm.StringParameter.valueForStringParameter(
+      this,
+      "/clerk/secretkey"
+    );
+
+    const environment = {
+      EMAIL_TO: "gbagnall8@gmail.com",
+      EMAIL_FROM: "hello@garyportfolio.club",
+      CLERK_SECRET_KEY: clerkSecretKey,
+      STAGE: this.stageName,
+    };
+
+    new OverdueCheckerResource(this, "overdue-checker-resource", {
+      stageName: stageName,
+      dynamoTable: this.dynamoDBResource.table,
+      environment: {
+        TABLE_NAME: this.dynamoDBResource.table.tableName,
+        ...environment,
+      },
+    });
+
+    // Keep the hello endpoint for testing
+    this.apiGatewayResource.addRoute(HttpMethod.GET, "/api/hello", {
+      entry: path.resolve("..", "handlers/lambdas/hello.ts"),
+      functionName: "test",
+      environment,
+    });
+
+    // Basic stack outputs
+    new cdk.CfnOutput(this, "ApiGatewayRestApiId", {
+      value: this.apiGatewayResource.apiGateway.restApiId,
+    });
+    new cdk.CfnOutput(this, "ApiEndpointUrl", {
+      value: `https://${this.apiGatewayResource.apiGatewayUrl}/${this.stageName}`,
+    });
+    new cdk.CfnOutput(this, "CloudFrontDomainName", {
+      value: this.distribution.getDistribution().distributionDomainName,
+    });
+    new cdk.CfnOutput(this, "CloudFrontDistributionId", {
+      value: this.distribution.getDistribution().distributionId,
+    });
+    new cdk.CfnOutput(this, "DynamoTableName", {
+      value: this.dynamoDBResource.table.tableName,
+    });
+    new cdk.CfnOutput(this, "StageName", { value: this.stageName });
+  }
+}
