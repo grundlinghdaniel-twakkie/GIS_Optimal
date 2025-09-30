@@ -23,8 +23,10 @@
     "@eslint/eslintrc": "^3.3.1",
     "eslint": "^9.36.0",
     "@eslint/js": "^9.36.0",
+    "esbuild": "^0.21.5",
     "@typescript-eslint/parser": "^8.44.1",
     "globals": "^16.4.0",
     "typescript": "^5.9.2"
-  }
+  },
+  "packageManager": "yarn@4.10.3"
 }

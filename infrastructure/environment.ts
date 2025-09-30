@@ -7,9 +7,9 @@ export enum AwsEnvironment {
 
 const invoiceStackPropsDict: Record<AwsEnvironment, MyStackProps> = {
   [AwsEnvironment.Production]: {
-    stageName: "prod", //zonename
+    stageName: "prod",
     siteName: "craigscounselling.com", // sitename
-    domainName: "craigscounselling.com",
+    domainName: "craigscounselling.com", //zonename
     // I had to create a route first to an existing apigateway to prove my domain was mine when getting the certificate
     certificateArn:
       "arn:aws:acm:us-east-1:447259991240:certificate/5eb6386c-35e7-41d1-8d45-ba65e75dfb19",
