@@ -100,6 +100,12 @@ export class MyStack extends cdk.Stack {
       environment,
     });
 
+    this.apiGatewayResource.addRoute(HttpMethod.GET, "/api", {
+      entry: path.resolve("..", "handlers/lambdas/fastify.ts"),
+      functionName: "fastify",
+      environment,
+    });
+
     // Basic stack outputs
     new cdk.CfnOutput(this, "ApiGatewayRestApiId", {
       value: this.apiGatewayResource.apiGateway.restApiId,
