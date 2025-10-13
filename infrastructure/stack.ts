@@ -2,7 +2,6 @@ import * as cdk from "aws-cdk-lib";
 import { Construct } from "constructs";
 import { DistributionResource } from "./constructs/DistributionResource";
 import { DynamoDBResource } from "./constructs/DynamoDBResource";
-import { OverdueCheckerResource } from "./constructs/OverdueCheckerResource";
 import FrontEndBucketResource from "./constructs/FrontEndBucketResource";
 import { ApiGatewayResource } from "./constructs/ApiGatewayResource";
 import * as s3deploy from "aws-cdk-lib/aws-s3-deployment";
@@ -48,11 +47,11 @@ export class MyStack extends cdk.Stack {
     );
 
     this.frontend = new FrontEndBucketResource(this, {
-      name: `gary-invoice-frontend-bucket-${this.region}-${stageName}`,
+      name: `gary-template-frontend-bucket-${this.region}-${stageName}`,
     });
 
     this.distribution = new DistributionResource(this, {
-      name: "gary-invoice-cloudfront",
+      name: "gary-template-cloudfront",
       account: this.account,
       stageName,
       domainName,
@@ -84,14 +83,14 @@ export class MyStack extends cdk.Stack {
       STAGE: this.stageName,
     };
 
-    new OverdueCheckerResource(this, "overdue-checker-resource", {
-      stageName: stageName,
-      dynamoTable: this.dynamoDBResource.table,
-      environment: {
-        TABLE_NAME: this.dynamoDBResource.table.tableName,
-        ...environment,
-      },
-    });
+    // new OverdueCheckerResource(this, "overdue-checker-resource", {
+    //   stageName: stageName,
+    //   dynamoTable: this.dynamoDBResource.table,
+    //   environment: {
+    //     TABLE_NAME: this.dynamoDBResource.table.tableName,
+    //     ...environment,
+    //   },
+    // });
 
     // Keep the hello endpoint for testing
     this.apiGatewayResource.addRoute(HttpMethod.GET, "/api/hello", {

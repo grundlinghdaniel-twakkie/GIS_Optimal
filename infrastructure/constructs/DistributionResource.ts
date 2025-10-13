@@ -59,14 +59,14 @@ export class DistributionResource extends Construct {
       this,
       `${props.name}-distribution`,
       {
-        comment: `Gary-invoice-${props.stageName}`,
+        comment: `Gary-template-${props.stageName}`,
         defaultRootObject: "index.html",
         httpVersion: cloudfront.HttpVersion.HTTP2,
         defaultBehavior: {
           origin: new origins.S3Origin(props.frontEndBucket, {
             originAccessIdentity: new cloudfront.OriginAccessIdentity(
               this,
-              "GaryInvoiceOAI"
+              "GaryTemplateOAI"
             ),
           }),
           cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,

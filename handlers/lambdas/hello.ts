@@ -4,11 +4,11 @@ import { SendEmailParams } from "../src/clients/email/types";
 import { createEmailClient } from "../src/clients/email/index";
 import { APIGatewayProxyHandlerV2, APIGatewayProxyResult } from "aws-lambda";
 
-const getInvoiceEmailParams = (): SendEmailParams => {
+const getTemplateEmailParams = (): SendEmailParams => {
   return {
     to: [config.emailTo],
     from: { name: "Craig's", email: config.emailFrom },
-    subject: "Test Invoice Email",
+    subject: "Test Template Email",
     html: `
       <h1> Test</h1>
       <p>If you receive this, the email system is working correctly.</p>
@@ -22,7 +22,7 @@ export const handler: APIGatewayProxyHandlerV2<APIGatewayProxyResult> = async (
   console.log("Event", { event });
 
   const emailClient = createEmailClient();
-  await emailClient.send(getInvoiceEmailParams());
+  await emailClient.send(getTemplateEmailParams());
 
   return new Promise<APIGatewayProxyResult>((resolve) =>
     resolve({

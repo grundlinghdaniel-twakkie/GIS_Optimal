@@ -14,8 +14,8 @@ export class DynamoDBResource extends Construct {
     super(scope, id);
 
     // DynamoDB table
-    this.table = new dynamodb.Table(this, "cdk-invoices-table", {
-      tableName: `gary-invoices-${props.stageName}`,
+    this.table = new dynamodb.Table(this, "cdk-templates-table", {
+      tableName: `gary-templates-${props.stageName}`,
       partitionKey: { name: "createdBy", type: dynamodb.AttributeType.STRING },
       sortKey: { name: "createdAt", type: dynamodb.AttributeType.NUMBER },
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
@@ -30,7 +30,7 @@ export class DynamoDBResource extends Construct {
       projectionType: dynamodb.ProjectionType.ALL,
     });
 
-    // Add GSI for querying overdue invoices
+    // Add GSI for querying overdue templates
     this.table.addGlobalSecondaryIndex({
       indexName: "dueDateIndex",
       partitionKey: { name: "isPaid", type: dynamodb.AttributeType.STRING },

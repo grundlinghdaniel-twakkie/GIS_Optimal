@@ -21,9 +21,9 @@ export class OverdueCheckerResource extends Construct {
     super(scope, id);
 
     // Create the overdue checker Lambda function
-    this.lambda = new NodejsFunction(this, "overdue-invoice-checker", {
-      entry: path.resolve("..", "handlers/lambdas/checkOverdueInvoices.ts"),
-      functionName: `gary-invoicing-${props.stageName}-overdue-checker`,
+    this.lambda = new NodejsFunction(this, "overdue-template-checker", {
+      entry: path.resolve("..", "handlers/lambdas/checkOverdueTemplates.ts"),
+      functionName: `gary-templating-${props.stageName}-overdue-checker`,
       timeout: Duration.minutes(5),
       runtime: awsLambda.Runtime.NODEJS_22_X,
       environment: {
@@ -44,7 +44,7 @@ export class OverdueCheckerResource extends Construct {
         month: "*",
         year: "*",
       }),
-      description: "Daily check for overdue invoices",
+      description: "Daily check for overdue templates",
     });
 
     // Add the Lambda as a target for the scheduled rule

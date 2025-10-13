@@ -5,7 +5,7 @@ export enum AwsEnvironment {
   Production = "prod",
 }
 
-const invoiceStackPropsDict: Record<AwsEnvironment, MyStackProps> = {
+const templateStackPropsDict: Record<AwsEnvironment, MyStackProps> = {
   [AwsEnvironment.Production]: {
     stageName: "prod",
     siteName: "craigscounselling.com", // sitename
@@ -20,7 +20,7 @@ const invoiceStackPropsDict: Record<AwsEnvironment, MyStackProps> = {
   },
 };
 
-const getInvoiceProps = (app: App) => {
+const getTemplateProps = (app: App) => {
   const account =
     (app.node.tryGetContext("accountId") as string) ?? process.env.ACCOUNT_ID;
   const region =
@@ -30,9 +30,9 @@ const getInvoiceProps = (app: App) => {
     process.env.DEFAULT_STAGE ??
     "prod";
 
-  const config = invoiceStackPropsDict[stage as AwsEnvironment];
+  const config = templateStackPropsDict[stage as AwsEnvironment];
 
-  const stackName = `Invoice-${config.stageName}`;
+  const stackName = `Template-${config.stageName}`;
   return {
     stackName,
     env: { account, region },
@@ -40,4 +40,4 @@ const getInvoiceProps = (app: App) => {
   };
 };
 
-export default getInvoiceProps;
+export default getTemplateProps;

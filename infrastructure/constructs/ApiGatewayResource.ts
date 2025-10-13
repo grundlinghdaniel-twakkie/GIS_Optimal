@@ -34,7 +34,7 @@ export class ApiGatewayResource extends Construct {
     this.account = props.account;
 
     this.apiGateway = new aws_apigateway.RestApi(this, "rest-api", {
-      restApiName: `gary-invoice-${props.stageName}`,
+      restApiName: `gary-template-${props.stageName}`,
       cloudWatchRole: false,
       deployOptions: { stageName: props.stageName },
       defaultCorsPreflightOptions: {
