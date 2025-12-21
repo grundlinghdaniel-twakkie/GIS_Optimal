@@ -2,6 +2,7 @@ import Fastify from "fastify";
 import config from "./config";
 import cors from "@fastify/cors";
 import info from "./routes/info";
+import email from "./routes/email";
 
 const app = Fastify({
   requestIdHeader: "X-Request-Id",
@@ -13,6 +14,7 @@ app.register(cors, {
 });
 
 app.register(info);
+app.register(email);
 
 if (!config.isLambda) {
   console.log("Starting Fastify server in non-Lambda mode...");
