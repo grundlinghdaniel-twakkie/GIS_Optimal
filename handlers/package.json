@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@aws-lambda-powertools/logger": "^2.26.1",
+    "@aws-sdk/client-ses": "^3.956.0",
     "@fastify/aws-lambda": "^6.1.1",
     "@fastify/cors": "^11.1.0",
     "@types/uuid": "^11.0.0",
