@@ -6,6 +6,14 @@ Should use amplify if making more than 1 table.
 SES credentials are needed for local testing, create a .env file with aws
 
 
+Outputs:
+Template-prod.ApiEndpointUrl = https://y0jvun0b4d.execute-api.ap-southeast-2.amazonaws.com/prod
+Template-prod.ApiGatewayRestApiId = y0jvun0b4d
+Template-prod.CloudFrontDistributionId = E3PJKE7SR8R5VT
+Template-prod.CloudFrontDomainName = d3d7teuvdc128t.cloudfront.net
+Template-prod.DynamoTableName = gary-templates-prod
+Template-prod.StageName = prod
+Template-prod.apigatewayresourcerestapiEndpoint5DB76BAB = https://y0jvun0b4d.execute-api.ap-southeast-2.amazonaws.com/prod/
 
 ## Getting started
 
