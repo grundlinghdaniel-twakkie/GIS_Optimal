@@ -6,6 +6,12 @@ Should use amplify if making more than 1 table.
 SES credentials are needed for local testing, create a .env file with aws
 
 
+https://y0jvun0b4d.execute-api.ap-southeast-2.amazonaws.com/prod/hello
+
+API Gateway is forwarding the full path /api to Fastify
+https://y0jvun0b4d.execute-api.ap-southeast-2.amazonaws.com/prod/api
+
+
 Outputs:
 Template-prod.ApiEndpointUrl = https://y0jvun0b4d.execute-api.ap-southeast-2.amazonaws.com/prod
 Template-prod.ApiGatewayRestApiId = y0jvun0b4d
