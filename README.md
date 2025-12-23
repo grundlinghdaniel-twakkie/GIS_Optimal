@@ -12,6 +12,9 @@ API Gateway is forwarding the full path /api to Fastify
 https://y0jvun0b4d.execute-api.ap-southeast-2.amazonaws.com/prod/api
 
 
+ aws logs tail /aws/lambda/Template-prod-api-gateway-resource-fastify --since 10m --format short
+
+
 Outputs:
 Template-prod.ApiEndpointUrl = https://y0jvun0b4d.execute-api.ap-southeast-2.amazonaws.com/prod
 Template-prod.ApiGatewayRestApiId = y0jvun0b4d

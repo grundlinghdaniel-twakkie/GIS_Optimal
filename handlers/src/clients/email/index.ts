@@ -1,35 +1,38 @@
-import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
+import { SESClient, SendEmailCommand, SESClientConfig } from "@aws-sdk/client-ses";
 import config from "../../config";
 import { SendEmailParams } from "./types";
 
-const awsConfig = {
-  awsAccessKeyId: process.env.AWS_ACCESS_KEY_ID ?? "",
-  awsSecretAccessKey: process.env.AWS_SECRET_ACCESS_KEY ?? "",
-  awsRegion: process.env.AWS_REGION ?? "ap-southeast-2",
-};
+const awsRegion = process.env.AWS_REGION ?? "ap-southeast-2";
 
 export const createEmailClient = (): {
   send: (params: SendEmailParams) => Promise<string>;
 } => {
-  if (!awsConfig.awsAccessKeyId) {
-    throw new Error("No AWS access key found");
-  }
-
-  if (!awsConfig.awsSecretAccessKey) {
-    throw new Error("No AWS secret access key found");
-  }
-
   if (!config.emailFrom) {
     throw new Error("No sender email found");
   }
 
-  const client = new SESClient({
-    region: awsConfig.awsRegion || "us-east-1",
-    credentials: {
-      accessKeyId: awsConfig.awsAccessKeyId,
-      secretAccessKey: awsConfig.awsSecretAccessKey,
-    },
-  });
+  // In Lambda, credentials are automatically provided by the execution role
+  // For local development, use environment variables
+  const clientConfig: SESClientConfig = {
+    region: awsRegion,
+  };
+
+  // Only add explicit credentials if running locally (not in Lambda)
+  if (!config.isLambda) {
+    const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
+    const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
+
+    if (!accessKeyId || !secretAccessKey) {
+      throw new Error("AWS credentials not found in environment variables for local development");
+    }
+
+    clientConfig.credentials = {
+      accessKeyId,
+      secretAccessKey,
+    };
+  }
+
+  const client = new SESClient(clientConfig);
 
   return {
     send: async (params: SendEmailParams): Promise<string> => {
