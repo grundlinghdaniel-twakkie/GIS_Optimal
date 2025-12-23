@@ -93,17 +93,24 @@ export class MyStack extends cdk.Stack {
     // });
 
     // Keep the hello endpoint for testing
-    this.apiGatewayResource.addRoute(HttpMethod.GET, "/api/hello", {
+    this.apiGatewayResource.addRoute("/api/hello", {
       entry: path.resolve("..", "handlers/lambdas/hello.ts"),
       functionName: "test",
       environment,
-    });
+    }, true, true, false, HttpMethod.GET);
 
-    this.apiGatewayResource.addRoute(HttpMethod.GET, "/api", {
-      entry: path.resolve("..", "handlers/lambdas/fastify.ts"),
-      functionName: "fastify",
-      environment,
-    });
+    // Add Fastify proxy for all /api/* routes with ANY method
+    this.apiGatewayResource.addRoute(
+      "/api",
+      {
+        entry: path.resolve("..", "handlers/lambdas/fastify.ts"),
+        functionName: "fastify",
+        environment,
+      },
+      true, // grantTableRead
+      true, // grantTableWrite
+      true  // isProxy
+    );
 
     // Basic stack outputs
     new cdk.CfnOutput(this, "ApiGatewayRestApiId", {

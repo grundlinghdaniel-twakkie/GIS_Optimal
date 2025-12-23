@@ -55,11 +55,12 @@ export class ApiGatewayResource extends Construct {
   }
 
   addRoute(
-    method: HttpMethod,
     route: string,
     functionProps: NodejsFunctionProps,
     grantTableRead = true,
-    grantTableWrite = true
+    grantTableWrite = true,
+    isProxy = false,
+    method = HttpMethod.GET
   ): string {
     const nodeJSFunctionProps = functionProps;
     const functionName = `${this.node.path.replace(/\//g, "-")}-${
@@ -95,9 +96,6 @@ export class ApiGatewayResource extends Construct {
       })
     );
 
-    const resource = this.apiGateway.root.resourceForPath(route);
-    resource.addMethod(method, new aws_apigateway.LambdaIntegration(lambda));
-
     if (grantTableRead) {
       this.table.grantReadData(lambda);
       lambda.addEnvironment("TABLE_NAME", this.table.tableName);
@@ -106,6 +104,32 @@ export class ApiGatewayResource extends Construct {
     if (grantTableWrite) {
       this.table.grantWriteData(lambda);
       lambda.addEnvironment("TABLE_NAME", this.table.tableName);
+    }
+
+    if (isProxy) {
+      // Proxy integration for routes like /api/{proxy+}
+      // Use resourceForPath to reuse existing resources if they exist
+      const resource = this.apiGateway.root.resourceForPath(route);
+      const proxyResource = resource.addResource("{proxy+}");
+      
+      // Add ANY method to handle all HTTP methods on proxy paths
+      proxyResource.addMethod(
+        "ANY",
+        new aws_apigateway.LambdaIntegration(lambda, { proxy: true })
+      );
+
+      // Also add root endpoint
+      resource.addMethod(
+        "ANY",
+        new aws_apigateway.LambdaIntegration(lambda, { proxy: true })
+      );
+    } else {
+      // Standard integration for specific routes
+      const resource = this.apiGateway.root.resourceForPath(route);
+      if (!method) {
+        throw new Error("method parameter is required for non-proxy routes");
+      }
+      resource.addMethod(method, new aws_apigateway.LambdaIntegration(lambda));
     }
 
     return "https://" + path.join(this.apiGatewayUrl, this.stageName, route);
