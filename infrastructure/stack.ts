@@ -12,7 +12,7 @@ import path from "path";
 export interface MyStackProps extends cdk.StackProps {
   stageName: string;
   domainName: string; // zone name
-  siteName: string; 
+  siteName: string;
   certificateArn: string; // The ACM certificate arn for the domain
 }
 
@@ -92,12 +92,7 @@ export class MyStack extends cdk.Stack {
     //   },
     // });
 
-    // Keep the hello endpoint for testing
-    this.apiGatewayResource.addRoute("/api/hello", {
-      entry: path.resolve("..", "handlers/lambdas/hello.ts"),
-      functionName: "test",
-      environment,
-    }, true, true, false, HttpMethod.GET);
+    // TEMPLATE USER DECIDE IF YOU NEED FASTIFY, use the hello example and keep adding lambdas as needed or go with fastify for everything, if you go that route remove the hello example and remove the addRoute function and just have fastify handle all routes
 
     // Add Fastify proxy for all /api/* routes with ANY method
     this.apiGatewayResource.addRoute(
@@ -109,7 +104,21 @@ export class MyStack extends cdk.Stack {
       },
       true, // grantTableRead
       true, // grantTableWrite
-      true  // isProxy
+      true // isProxy
+    );
+
+    // Keep the hello endpoint for testing at /hello
+    this.apiGatewayResource.addRoute(
+      "/hello",
+      {
+        entry: path.resolve("..", "handlers/lambdas/hello.ts"),
+        functionName: "test",
+        environment,
+      },
+      true,
+      true,
+      false,
+      HttpMethod.GET
     );
 
     // Basic stack outputs

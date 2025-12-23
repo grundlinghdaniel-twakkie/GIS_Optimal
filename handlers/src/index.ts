@@ -13,8 +13,12 @@ app.register(cors, {
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
 });
 
-app.register(info);
-app.register(email);
+// Register routes with /api prefix for Lambda deployment
+// For local development, routes are at root level
+const prefix = config.isLambda ? "/api" : "";
+
+app.register(info, { prefix });
+app.register(email, { prefix });
 
 if (!config.isLambda) {
   console.log("Starting Fastify server in non-Lambda mode...");
