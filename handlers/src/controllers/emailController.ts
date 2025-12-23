@@ -10,7 +10,7 @@ interface SendEmailBody {
 }
 
 export class EmailController {
-  async sendTestEmail(request: FastifyRequest, reply: FastifyReply) {
+  async sendTestEmail(_request: FastifyRequest, reply: FastifyReply) {
     try {
       const messageId = await emailService.sendTestEmail();
       return { success: true, messageId };

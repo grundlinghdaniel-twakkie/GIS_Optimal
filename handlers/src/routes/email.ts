@@ -3,6 +3,8 @@ import emailController from "../controllers/emailController";
 
 const email = async function (fastify: FastifyInstance) {
   // Test route - sends email to gbagnall8@gmail.com
+  // curl -X POST http://127.0.0.1:3000/email/test
+  // Test route - sends email to gbagnall8@gmail.com
   fastify.post(
     "/email/test",
     {
@@ -32,6 +34,9 @@ const email = async function (fastify: FastifyInstance) {
     emailController.sendTestEmail.bind(emailController)
   );
 
+  // curl -X POST http://127.0.0.1:3000/email/send \
+  //   -H "Content-Type: application/json" \
+  //   -d '{"to":["recipient@example.com"],"subject":"Test Subject","html":"<h1>Hello</h1>","text":"Hello"}'
   // Dynamic route - sends email to specified recipient(s) with custom content
   fastify.post(
     "/email/send",
@@ -50,14 +55,18 @@ const email = async function (fastify: FastifyInstance) {
             },
             subject: { type: "string", description: "Email subject" },
             html: { type: "string", description: "HTML email content" },
-            text: { type: "string", description: "Plain text email content (optional)" },
+            text: {
+              type: "string",
+              description: "Plain text email content (optional)",
+            },
             from: {
               type: "object",
               properties: {
                 name: { type: "string" },
                 email: { type: "string" },
               },
-              description: "Sender details (optional, uses default if not provided)",
+              description:
+                "Sender details (optional, uses default if not provided)",
             },
           },
         },

@@ -1,4 +1,9 @@
-# craig
+# Cdk template easy
+This is a tempate for simple cdk, dynamodb, ses and lambda, with s3 react.
+
+Should use amplify if making more than 1 table.
+
+SES credentials are needed for local testing, create a .env file with aws
 
 
 
