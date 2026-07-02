@@ -1,5 +1,45 @@
-.build
-cdk.out
-node_modules
-dist
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+.build/
+*.tsbuildinfo
+
+# Environment
 .env
+.env.local
+.env.*.local
+
+# Yarn/NPM
+.yarn/install-state.gz
+yarn.lock
+package-lock.json
+
+# CDK
+cdk.context.json
+cdk.out/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# OS
+Thumbs.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Misc
+.turbo/
+.next/
+out/
