@@ -1,18 +1,17 @@
 import { App } from "aws-cdk-lib";
 import { MyStackProps } from "./stack";
 
+type StackConfig = Omit<MyStackProps, "certificate">;
+
 export enum AwsEnvironment {
   Production = "prod",
 }
 
-const templateStackPropsDict: Record<AwsEnvironment, MyStackProps> = {
+const templateStackPropsDict: Record<AwsEnvironment, StackConfig> = {
   [AwsEnvironment.Production]: {
     stageName: "prod",
     siteName: "test.craigscounselling.com", // sitename
     domainName: "craigscounselling.com", //zonename
-    // I had to create a route first to an existing apigateway to prove my domain was mine when getting the certificate
-    certificateArn:
-      "arn:aws:acm:us-east-1:447259991240:certificate/5eb6386c-35e7-41d1-8d45-ba65e75dfb19",
     env: {
       account: "447259991240",
       region: "ap-southeast-2",

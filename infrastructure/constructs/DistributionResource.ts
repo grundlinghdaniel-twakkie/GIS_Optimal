@@ -18,7 +18,7 @@ interface DistributionResourceProps {
   domainName: string;
   siteName: string;
   frontEndBucket: aws_s3.Bucket;
-  certificateArn: string;
+  certificate: certificatemanager.ICertificate;
   apiGateway: aws_apigateway.RestApi;
 }
 
@@ -48,12 +48,7 @@ export class DistributionResource extends Construct {
     //       certificatemanager.CertificateValidation.fromDns(hostedZone),
     //   }
     // );
-    // use cert created manually in us-east-1
-    const certificate = certificatemanager.Certificate.fromCertificateArn(
-      this,
-      `${props.name}-cert`,
-      props.certificateArn
-    );
+    const { certificate } = props;
 
     this.distribution = new cloudfront.Distribution(
       this,

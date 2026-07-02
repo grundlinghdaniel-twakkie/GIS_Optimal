@@ -1,5 +1,7 @@
 import * as cdk from "aws-cdk-lib";
 import { Construct } from "constructs";
+import * as acm from "aws-cdk-lib/aws-certificatemanager";
+import * as route53 from "aws-cdk-lib/aws-route53";
 import { DistributionResource } from "./constructs/DistributionResource";
 import { DynamoDBResource } from "./constructs/DynamoDBResource";
 import FrontEndBucketResource from "./constructs/FrontEndBucketResource";
@@ -9,11 +11,34 @@ import * as ssm from "aws-cdk-lib/aws-ssm";
 import { HttpMethod } from "aws-cdk-lib/aws-events";
 import path from "path";
 
+export interface CertificateStackProps extends cdk.StackProps {
+  domainName: string;
+  siteName: string;
+}
+
+export class CertificateStack extends cdk.Stack {
+  public readonly certificate: acm.Certificate;
+
+  constructor(scope: Construct, id: string, props: CertificateStackProps) {
+    super(scope, id, props);
+    const { domainName, siteName } = props;
+
+    const hostedZone = route53.HostedZone.fromLookup(this, "HostedZone", {
+      domainName,
+    });
+
+    this.certificate = new acm.Certificate(this, "Certificate", {
+      domainName: siteName,
+      validation: acm.CertificateValidation.fromDns(hostedZone),
+    });
+  }
+}
+
 export interface MyStackProps extends cdk.StackProps {
   stageName: string;
   domainName: string; // zone name
   siteName: string;
-  certificateArn: string; // The ACM certificate arn for the domain
+  certificate: acm.ICertificate;
 }
 
 export class MyStack extends cdk.Stack {
@@ -25,7 +50,7 @@ export class MyStack extends cdk.Stack {
 
   constructor(scope: Construct, id: string, props: MyStackProps) {
     super(scope, id, props);
-    const { stageName, domainName, siteName, certificateArn } = props;
+    const { stageName, domainName, siteName, certificate } = props;
     this.stageName = stageName;
 
     this.dynamoDBResource = new DynamoDBResource(this, "dynamodb-resource", {
@@ -59,7 +84,7 @@ export class MyStack extends cdk.Stack {
       siteName,
       apiGateway: this.apiGatewayResource.apiGateway,
       frontEndBucket: this.frontend.getS3Bucket(),
-      certificateArn,
+      certificate,
     });
 
     new s3deploy.BucketDeployment(this, "website-deployment", {
