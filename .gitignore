@@ -13,7 +13,7 @@ build/
 .env.*.local
 
 # Yarn/NPM
-.yarn/install-state.gz
+.yarn/
 yarn.lock
 package-lock.json
 
