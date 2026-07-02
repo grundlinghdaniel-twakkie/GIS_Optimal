@@ -71,7 +71,7 @@ export class ApiGatewayResource extends Construct {
       ...nodeJSFunctionProps,
       functionName,
       timeout: Duration.seconds(30),
-      runtime: nodeJSFunctionProps.runtime ?? awsLambda.Runtime.NODEJS_22_X,
+      runtime: nodeJSFunctionProps.runtime ?? awsLambda.Runtime.NODEJS_24_X,
       environment: {
         ...nodeJSFunctionProps.environment,
         STAGE: this.stageName,

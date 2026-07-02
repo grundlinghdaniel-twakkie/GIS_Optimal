@@ -25,7 +25,7 @@ export class OverdueCheckerResource extends Construct {
       entry: path.resolve("..", "handlers/lambdas/checkOverdueTemplates.ts"),
       functionName: `gary-templating-${props.stageName}-overdue-checker`,
       timeout: Duration.minutes(5),
-      runtime: awsLambda.Runtime.NODEJS_22_X,
+      runtime: awsLambda.Runtime.NODEJS_24_X,
       environment: {
         ...props.environment,
         TABLE_NAME: props.dynamoTable.tableName,
