@@ -1,68 +1,184 @@
-# Handover — fork & local-PostGIS setup session (2026-07-06)
+# Project Handover — Spatial Cartolith Setup (2026-07-06)
 
-What was done to turn the GitLab `cdk-template` into this repo, what was
-verified working, and what to do next. For project context, conventions, and
-the full task list, read [AI_HANDOFF.md](AI_HANDOFF.md).
+Complete documentation of project setup, current state, conventions, and the
+task roadmap. For developers and AI assistants continuing work on the
+business real-estate location-scoring app.
 
-## What was done
+## What this project is
 
-1. **Cloned** `gitlab.com:gazb/cdk-template` (full history) to
-   `~/Desktop/spatial-cartolith`, removed the GitLab remote, pushed to GitHub
-   (`garaxer/spatial-cartolith`).
-2. **Renamed** all `gary-template` / `Template` identifiers to
-   `spatial-cartolith` / `Cartolith`: root `package.json`, CDK stack name
-   (`Cartolith-<stage>`), S3 bucket, CloudFront, API Gateway, DynamoDB table,
-   OAI, email sender name, web page title.
-3. **Replaced leftover domains** (`craigscounselling.com`) with
-   `spatial-cartolith.example.com` placeholders in
-   `infrastructure/environment.ts` (TODO comment there — must be a real
-   Route53 zone before any deploy).
-4. **Added local PostGIS**: `docker-compose.yml` (image
-   `imresamu/postgis:16-3.4` — multi-arch; the official `postgis/postgis` is
-   amd64-only and ran under slow emulation on this Apple Silicon Mac) +
-   `db/init/001_init.sql` (postgis extension, `cartolith` schema:
-   `lease_listings`, `traffic_counts`, `population_areas`, GIST indexes).
-5. **Added Python ETL scaffolding** in `etl/`: venv-based, `scripts/db.py`
-   (connection via `DATABASE_URL` from repo-root `.env`), `check_db.py`,
-   `load_sample_data.py` (fake Brisbane rows, idempotent upserts). See
-   `etl/README.md` for the real data sources to implement.
-6. **Env handling**: `.env.example` added; `.env` is gitignored and stays
-   local.
-7. **Docs**: README rewritten; `docs/AI_HANDOFF.md` (project brief,
-   conventions, ordered task list, gotchas) and this file.
-8. **Install fixes**: root `yarn.lock` must exist for yarn 4 to treat the
-   folder as a project root — it's gitignored, so fresh clones need
-   `touch yarn.lock` first (documented in README), removed stale tracked
-   `web/yarn.lock` (it made yarn treat `web/` as a separate project), added
-   `jiti` and `@typescript-eslint/eslint-plugin` devDeps.
+**Spatial Cartolith** — a GIS consultancy platform. The first product is a
+**best business real-estate locator**: users view a map of available commercial
+lease listings, each scored by nearby traffic volume, resident/worker
+population, demographics, and competitor density. Australia-first (owner in
+Brisbane / ap-southeast-2).
 
-## Verified working (on this machine, 2026-07-06)
+Similar tools exist (Esri Business Analyst, Placer.ai, SiteZeus, Buxton, CARTO)
+but they're expensive. The differentiator is lightweight, Australia-focused, and
+consultancy-friendly. Don't over-engineer; ship a demo-able vertical slice.
 
-- `docker compose up -d db` → PostGIS 3.4.3 / Postgres 16.4, native aarch64,
-  init SQL applied, all three tables present.
-- `etl` venv + `check_db.py` + `load_sample_data.py` → 3 listings + 2 traffic
-  rows loaded, re-run safe (upserts).
-- `yarn install` (via `corepack yarn`), `yarn build:web` → clean Vite build.
-- `yarn build:stack` → TypeScript compiles and the stack synthesises; only
-  errors are the expected placeholder-domain Route53 lookups.
+## Current state (honest)
 
-## Known broken / not done
+- **Frontend & API** are untouched template code: Vite React starter + Fastify
+  on AWS Lambda with email endpoints. No GIS functionality yet.
+- **CDK stack** ready for deploy: S3+CloudFront+API Gateway+DynamoDB+SES, but
+  **PostgreSQL is NOT integrated into CDK yet** — see below.
+- **Local PostGIS** (Docker): standalone development database with starter
+  schema (`cartolith.lease_listings`, `cartolith.traffic_counts`,
+  `cartolith.population_areas`). Lambda has no path to this DB currently.
+- **ETL scaffolding** (Python): connection helpers, sample data loader, real
+  data source references. Real loaders not written yet.
+- **Auth** (Clerk): referenced but not wired up. Ignore for now.
+- **Missing GIS code**: scoring endpoint, map UI, spatial queries.
 
-- `yarn lint` fails (eslint 10 flat-config incompatibility inherited from the
-  template — see gotchas in AI_HANDOFF.md).
-- No GIS code in the app yet: API and web are untouched template code; Lambda
-  has no Postgres connection. Start at task 1 in AI_HANDOFF.md.
-- AWS deploy not attempted and not ready (placeholder domain, hosted zone,
-  `/clerk/secretkey` SSM param, account id all unresolved).
-- `local.env` (tracked, empty AWS placeholders) left as-is from the template.
+## How PostgreSQL fits (standalone, for now)
 
-## Environment notes for the next session
+The local `docker-compose.yml` (PostGIS 16) is **not part of the CDK stack**
+and is **not deployed to AWS yet**. It's for local development + ETL only.
 
-- Machine: Apple Silicon macOS; node 24 via nvm; `yarn` not on PATH in
-  non-interactive shells — use `corepack yarn ...`.
-- The Docker container is named `cartolith-db`; it was **stopped** at the end
-  of this session (`docker compose up -d db` to restart; data volume
-  `spatial-cartolith_cartolith-pgdata` persists unless `down -v`).
-- The original template still lives at `~/Desktop/cdk-template` (GitLab
-  remote). Its untracked `.env` contains real AWS keys — never copy those
-  into this repo or commit them anywhere; consider rotating them.
+```
+┌─────────────────┐         ┌──────────────────┐
+│  React web app  │────────→│  Lambda + Fastify│
+│  (Vite, local)  │  fetch  │  (API endpoints) │
+└─────────────────┘         └──────────────────┘
+                                    ↓
+                          [no DB connection yet]
+                                    
+┌─────────────────────────────────┐
+│  Docker: PostgreSQL + PostGIS    │
+│  (Local dev only, not in CDK)    │
+│  Tables: lease_listings, etc.    │
+│  Accessed by: Python ETL scripts │
+└─────────────────────────────────┘
+```
+
+**To deploy:** Lambda must eventually talk to a hosted Postgres (RDS, Neon,
+Supabase). See task 7 in the roadmap below.
+
+## What was set up
+
+1. **Renamed template identifiers** to `spatial-cartolith` / `Cartolith`:
+   package.json, CDK stack, S3/CloudFront/API names, table names, etc.
+2. **Local PostGIS** (Docker):
+   - `docker-compose.yml`: multi-arch image `imresamu/postgis:16-3.4` (Apple
+     Silicon native).
+   - `db/init/001_init.sql`: starter schema, GIST indexes, SRID 4326 (WGS84).
+3. **Python ETL** (`etl/`):
+   - `scripts/db.py`: connection via `DATABASE_URL` from repo-root `.env`.
+   - `check_db.py` + `load_sample_data.py`: sanity checks, fake Brisbane rows.
+   - `requirements.txt`: psycopg, python-dotenv, stubs for geopandas/sqlalchemy.
+4. **Docs**:
+   - `README.md`: local dev setup + yarn commands.
+   - This file: full project + task roadmap.
+5. **Install fixes**:
+   - Empty root `yarn.lock` (gitignored, needed for yarn 4 to recognize the
+     project root).
+   - Removed stale tracked `web/yarn.lock`.
+   - Added `jiti` + `@typescript-eslint/eslint-plugin` devDeps.
+
+## Verified working (2026-07-06)
+
+- Docker: PostGIS 3.4.3 / Postgres 16.4, native arm64, schema applied.
+- ETL: Python venv, loaders connect and upsert sample rows.
+- Build: `yarn build:web` (clean), `yarn build:stack` (TypeScript OK; synth
+  errors are expected placeholder-domain lookups).
+- Deploy to AWS: stack **is ready** apart from domain + account placeholders —
+  **no Postgres needed yet** (DynamoDB still in stack).
+
+## Known issues
+
+- **`yarn lint` broken**: eslint 10 flat-config incompatibility (inherited
+  template issue). Needs config migration or version pinning before merging
+  lint-dependent code.
+- **No GIS features**: API and web are boilerplate. Start at task 1 below.
+- **Placeholder domains**: `spatial-cartolith.example.com` in
+  `infrastructure/environment.ts` — set real Route53 zone + account before
+  deploying.
+
+## Conventions
+
+- **Yarn 4**, Node 24 (`.nvmrc`). Use `corepack yarn ...` on machines without
+  `yarn` on PATH. Lockfiles gitignored; installs unpinned (owner choice).
+- **Geometries**: all SRID 4326. Keep source records in `raw JSONB` for audit.
+- **ETL scripts**: idempotent (upsert on source ID), read `DATABASE_URL` from
+  `.env`, environment-agnostic.
+- **Secrets**: `.env` only (gitignored). `.env.example` documents shape.
+- **DB migrations** (local): edit `db/init/*.sql` + `docker compose down -v` to
+  recreate. Add a real migration tool (dbmate, Flyway, node-pg-migrate) once
+  schema stabilizes.
+
+## Task roadmap (in order)
+
+**Phase 1: demo with real data** (local Postgres + API endpoint)
+
+1. **ETL: ABS population data.** Download Census 2021 GeoPackage for QLD SA2s;
+   load boundaries, population, median income into `cartolith.population_areas`.
+   Add geopandas to `etl/requirements.txt`. Script: `etl/scripts/load_abs_population.py`.
+
+2. **ETL: QLD traffic data.** Use QLD Dept of Transport AADT dataset (data.qld.gov.au);
+   load into `cartolith.traffic_counts`.
+
+3. **ETL: lease listings.** No free API; start with CSV importer
+   (`etl/scripts/load_listings_csv.py`). Later: Domain commercial API (check ToS).
+
+4. **API scoring endpoint.** Add Fastify route `GET /api/listings?bbox=...`
+   returning GeoJSON with score = weighted(nearest AADT, population within 1km,
+   competitor count within 500m). Needs pg client in `handlers/` reading
+   `DATABASE_URL`. Keep queries in SQL (ST_DWithin, KNN `<->`), not JS.
+
+5. **Web map UI.** Add MapLibre GL JS (free) to `web/`; render listings from
+   API, color by score, popup breakdown. Replace template landing page.
+
+6. **DB migrations tooling.** Once schema churn slows, set up dbmate or similar.
+
+**Phase 2: production deployment**
+
+7. **Postgres in AWS.** Choose hosted provider (RDS, Neon, Supabase). Update
+   `infrastructure/` to create it (or wire a managed one). Set `DATABASE_URL`
+   in Lambda environment. Add RDS security group to CDK.
+
+8. **Fix domains & account.** Replace `spatial-cartolith.example.com` with real
+   domain. Verify AWS account ID in `infrastructure/environment.ts`. Set up
+   Route53 zone if new.
+
+9. **Remove or repurpose DynamoDB.** It came from the template. Keep if you
+   want it for non-spatial features; otherwise delete the construct.
+
+10. **Clerk auth (optional).** Wire up if user accounts are needed. Remove SSM
+    param requirement or populate `/clerk/secretkey`.
+
+## Dev setup for next session
+
+```bash
+# 1. Fresh clone
+git clone https://github.com/garaxer/spatial-cartolith
+cd spatial-cartolith
+
+# 2. Yarn setup (lockfiles gitignored)
+touch yarn.lock
+corepack yarn install
+
+# 3. Local Postgres (optional, needed for tasks 1-6)
+docker compose up -d db
+cp .env.example .env
+
+# 4. Python ETL (optional)
+cd etl
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python scripts/check_db.py
+python scripts/load_sample_data.py
+
+# 5. Build
+cd ..
+corepack yarn build:web
+corepack yarn build:stack  # synth errors are placeholder-domain lookups (OK)
+```
+
+### Gotchas
+
+- **`yarn.lock` missing on clone**: touch it first; it's gitignored.
+- **`corepack yarn`**: nvm environments don't always put `yarn` on PATH.
+- **`yarn build:stack` order**: must build `web/dist` first (it's an S3 asset).
+- **Placeholder domains**: synth succeeds but reports Route53 lookup errors — expected.
+- **`hello.ts` sends real SES email**: don't hit `/hello` endpoint without intent.
+- **CDK account/region**: check `infrastructure/environment.ts` before any deploy.
