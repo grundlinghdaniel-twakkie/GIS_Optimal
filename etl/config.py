@@ -1,0 +1,81 @@
+"""Single source of truth for ETL constants — table names, source URLs,
+categories. No magic strings in loader scripts (DECISIONS.md D-009).
+
+Scope: STATE limits ingest volume for local dev (DECISIONS.md; schema stays
+national). Override with env CARTOLITH_STATE.
+"""
+
+import os
+from pathlib import Path
+
+# --- Scope -----------------------------------------------------------------
+STATE = os.environ.get("CARTOLITH_STATE", "QLD")  # ABS state abbreviation
+STATE_NAME = {"QLD": "Queensland", "NSW": "New South Wales", "VIC": "Victoria",
+              "SA": "South Australia", "WA": "Western Australia", "TAS": "Tasmania",
+              "NT": "Northern Territory", "ACT": "Australian Capital Territory"}[STATE]
+# ISO 3166-2 code for Overpass area lookups
+STATE_ISO = f"AU-{STATE}"
+
+# --- Paths (D-002: raw files under data/raw/<source>/) ----------------------
+REPO_ROOT = Path(__file__).resolve().parents[1]
+DATA_RAW = REPO_ROOT / "data" / "raw"
+
+# --- Database tables ---------------------------------------------------------
+SCHEMA = "cartolith"
+T_POPULATION = f"{SCHEMA}.population_areas"
+T_POIS = f"{SCHEMA}.pois"
+T_TRAFFIC = f"{SCHEMA}.traffic_counts"
+
+# --- Source identifiers (the `source` column) --------------------------------
+SRC_ABS_CENSUS = "abs_census_2021"
+SRC_OSM = "osm"
+SRC_QLD_TRAFFIC = "qld_tmr_road_traffic"
+
+# --- ABS: SA2 boundaries (ASGS Ed.3 2021) ------------------------------------
+# ArcGIS FeatureServer, paged GeoJSON. Verified 2026-07-07.
+ABS_SA2_FEATURESERVER = (
+    "https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/SA2/FeatureServer/0/query"
+)
+ABS_SA2_PAGE_SIZE = 500  # server max 2000; smaller pages keep payloads sane
+# Degrees; ~50m at these latitudes. Server-side generalisation for tile-friendly
+# polygons (full-res boundaries aren't needed for choropleths or catchments).
+ABS_SA2_MAX_OFFSET = 0.0005
+F_SA2_CODE = "sa2_code_2021"
+F_SA2_NAME = "sa2_name_2021"
+F_STATE_NAME = "state_name_2021"
+
+# --- ABS: Census 2021 DataPack (G01 population, G02 medians) -----------------
+# Verified 2026-07-07 (12.6MB for QLD). {state} e.g. 'QLD'.
+ABS_DATAPACK_URL = (
+    "https://www.abs.gov.au/census/find-census-data/datapacks/download/"
+    "2021_GCP_SA2_for_{state}_short-header.zip"
+)
+# Columns within DataPack CSVs
+DP_COL_SA2 = "SA2_CODE_2021"
+DP_G01_TOTAL_POP = "Tot_P_P"
+DP_G02_MEDIAN_INCOME = "Median_tot_prsnl_inc_weekly"  # $/week, personal
+
+# --- OSM Overpass: competitor POIs -------------------------------------------
+OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+OVERPASS_MIRROR_URL = "https://overpass.kumi.systems/api/interpreter"
+OVERPASS_TIMEOUT_S = 300
+# Overpass etiquette: identify the client or get 406/429
+HTTP_USER_AGENT = "cartolith-etl/0.1 (site-selection research; github.com/garaxer/spatial-cartolith)"
+# category (our vertical-facing key) -> OSM amenity value
+POI_CATEGORIES = {
+    "fast_food": "fast_food",
+    "cafe": "cafe",
+    "restaurant": "restaurant",
+    "fuel": "fuel",
+}
+
+# --- QLD Transport & Main Roads: road location & traffic (AADT) --------------
+# Verified 2026-07-07. Rows every 10m along state-declared roads.
+QLD_TRAFFIC_CSV_URL = (
+    "https://www.data.qld.gov.au/dataset/1c1d8224-0a5e-4a0c-ad6f-025096d206ba/"
+    "resource/daab3617-077f-450a-a1c0-57c26d8ba47c/download/"
+    "road-location-and-traffic-data_20260630.csv"
+)
+QLD_TRAFFIC_YEAR = 2026  # from source filename date
+# Keep one point roughly every N km along each road section (source is 10m)
+QLD_TRAFFIC_SAMPLE_KM = 0.5

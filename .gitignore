@@ -50,3 +50,6 @@ __pycache__/
 .venv/
 venv/
 .python-version
+
+# Raw source datasets (fetched by etl loaders; see data/MANIFEST.md)
+data/raw/
