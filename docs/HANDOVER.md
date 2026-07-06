@@ -1,44 +1,60 @@
-# Project Handover — Spatial Cartolith Setup (2026-07-06)
+# Handover — spatial-cartolith (Fuel Locations / GIS Optimal)
+*Last updated: 2026-07-06*
 
-Complete documentation of project setup, current state, conventions, and the
-task roadmap. For developers and AI assistants continuing work on the
-business real-estate location-scoring app.
+## What it is
 
-## What this project is
+**Spatial Cartolith** — a GIS SaaS product: users enter a suburb, select a
+business type (fuel station, bakery, café), and receive a scored map of
+high-potential locations. Scores are based on traffic volume, demographics,
+competition density, and accessibility. Positioned as an affordable
+Australia-focused alternative to enterprise tools like Esri Business Analyst
+and Placer.ai.
 
-**Spatial Cartolith** — a GIS consultancy platform. The first product is a
-**best business real-estate locator**: users view a map of available commercial
-lease listings, each scored by nearby traffic volume, resident/worker
-population, demographics, and competitor density. Australia-first (owner in
-Brisbane / ap-southeast-2).
+**GitHub**: TBD (private repo)  
+**Target Domain**: TBD — placeholder `app.spatial-cartolith.example.com`  
+**AWS Account**: `447259991240`, Region: `ap-southeast-2`  
+**Status**: 🔶 Frontend UI complete (mock data), core GIS scoring not yet built
 
-Similar tools exist (Esri Business Analyst, Placer.ai, SiteZeus, Buxton, CARTO)
-but they're expensive. The differentiator is lightweight, Australia-focused, and
-consultancy-friendly. Don't over-engineer; ship a demo-able vertical slice.
+### Business Model / Pricing
+| Tier | Price | Includes |
+|------|-------|---------|
+| Free Analysis | $0 | Basic location scoring, demographics, competition, basic report |
+| Detailed Report | $20 | Multi-criteria analysis, revenue estimates, strategic insights, PDF download |
+| Enterprise Consulting | Custom | Everything + custom criteria, dedicated GIS analyst |
 
-## Current state (honest)
+## Current state
 
-- **Frontend & API** are untouched template code: Vite React starter + Fastify
-  on AWS Lambda with email endpoints. No GIS functionality yet.
-- **CDK stack** ready for deploy: S3+CloudFront+API Gateway+DynamoDB+SES, but
-  **PostgreSQL is NOT integrated into CDK yet** — see below.
-- **Local PostGIS** (Docker): standalone development database with starter
-  schema (`cartolith.lease_listings`, `cartolith.traffic_counts`,
-  `cartolith.population_areas`). Lambda has no path to this DB currently.
-- **ETL scaffolding** (Python): connection helpers, sample data loader, real
-  data source references. Real loaders not written yet.
-- **Auth** (Clerk): referenced but not wired up. Ignore for now.
-- **Missing GIS code**: scoring endpoint, map UI, spatial queries.
+### Frontend — complete UI, mock data only
+- `LandingPage.tsx` (`/`) — hero, features grid, pricing cards, CTA. ✅ Done
+- `AnalyzePage.tsx` (`/analyze`) — suburb input, business type dropdown (Fuel ⛽ / Bakery 🥐 / Café ☕), interactive map, scored results panel, paywall modal. ✅ UI done, **all data is mock (6 hardcoded Brisbane locations)**
+- `ContactPage.tsx` (`/contact`) — contact form. ✅ Done
 
-## How PostgreSQL fits (standalone, for now)
+### Backend — boilerplate only
+- `handlers/` is scaffolded from template — email endpoints only, **no GIS scoring endpoints yet**
 
-The local `docker-compose.yml` (PostGIS 16) is **not part of the CDK stack**
-and is **not deployed to AWS yet**. It's for local development + ETL only.
+### CDK stack — ready but not deployed
+- S3 + CloudFront + API Gateway + DynamoDB + SES in stack
+- **PostgreSQL NOT in CDK** — local Docker only
+- Domain placeholder `spatial-cartolith.example.com` must be replaced before any deploy
+
+### Local PostGIS (Docker only)
+- `docker-compose.yml` → `imresamu/postgis:16-3.4` (arm64/Apple Silicon native)
+- Schema: `cartolith.lease_listings`, `cartolith.traffic_counts`, `cartolith.population_areas`
+- SRID 4326 (WGS84). Lambda has NO path to this DB currently.
+
+### Python ETL (`etl/`)
+- `scripts/db.py` — connection via `DATABASE_URL` from `.env`
+- `check_db.py` — sanity check / verify PostGIS connection
+- `load_sample_data.py` — inserts fake Brisbane rows
+- `requirements.txt` — psycopg, python-dotenv, geopandas stubs
+- Real data loaders (ABS census, QLD traffic) not written yet
+
+## Architecture
 
 ```
 ┌─────────────────┐         ┌──────────────────┐
 │  React web app  │────────→│  Lambda + Fastify│
-│  (Vite, local)  │  fetch  │  (API endpoints) │
+│  (Vite, :5173)  │  fetch  │  (:3000 local)   │
 └─────────────────┘         └──────────────────┘
                                     ↓
                           [no DB connection yet]
@@ -46,53 +62,43 @@ and is **not deployed to AWS yet**. It's for local development + ETL only.
 ┌─────────────────────────────────┐
 │  Docker: PostgreSQL + PostGIS    │
 │  (Local dev only, not in CDK)    │
-│  Tables: lease_listings, etc.    │
+│  Tables: lease_listings,         │
+│  traffic_counts, population_areas│
 │  Accessed by: Python ETL scripts │
 └─────────────────────────────────┘
 ```
 
-**To deploy:** Lambda must eventually talk to a hosted Postgres (RDS, Neon,
-Supabase). See task 7 in the roadmap below.
+**To deploy to production:** Lambda must eventually talk to a hosted Postgres
+(RDS, Neon, or Supabase). See task 7 in the roadmap below.
 
-## What was set up
+## Local Development
+```bash
+cd /workspaces/spatial-cartolith
 
-1. **Renamed template identifiers** to `spatial-cartolith` / `Cartolith`:
-   package.json, CDK stack, S3/CloudFront/API names, table names, etc.
-2. **Local PostGIS** (Docker):
-   - `docker-compose.yml`: multi-arch image `imresamu/postgis:16-3.4` (Apple
-     Silicon native).
-   - `db/init/001_init.sql`: starter schema, GIST indexes, SRID 4326 (WGS84).
-3. **Python ETL** (`etl/`):
-   - `scripts/db.py`: connection via `DATABASE_URL` from repo-root `.env`.
-   - `check_db.py` + `load_sample_data.py`: sanity checks, fake Brisbane rows.
-   - `requirements.txt`: psycopg, python-dotenv, stubs for geopandas/sqlalchemy.
-4. **Docs**:
-   - `README.md`: local dev setup + yarn commands.
-   - This file: full project + task roadmap.
-5. **Install fixes**:
-   - Empty root `yarn.lock` (gitignored, needed for yarn 4 to recognize the
-     project root).
-   - Removed stale tracked `web/yarn.lock`.
-   - Added `jiti` + `@typescript-eslint/eslint-plugin` devDeps.
+# Start Docker PostGIS
+docker compose up -d
 
-## Verified working (2026-07-06)
+# Start frontend
+yarn dev:web      # http://localhost:5173
 
-- Docker: PostGIS 3.4.3 / Postgres 16.4, native arm64, schema applied.
-- ETL: Python venv, loaders connect and upsert sample rows.
-- Build: `yarn build:web` (clean), `yarn build:stack` (TypeScript OK; synth
-  errors are expected placeholder-domain lookups).
-- Deploy to AWS: stack **is ready** apart from domain + account placeholders —
-  **no Postgres needed yet** (DynamoDB still in stack).
+# Start backend
+yarn dev:handlers  # http://localhost:3000
 
-## Known issues
+# Python ETL
+cd etl
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python scripts/load_sample_data.py
+```
 
-- **`yarn lint` broken**: eslint 10 flat-config incompatibility (inherited
-  template issue). Needs config migration or version pinning before merging
-  lint-dependent code.
-- **No GIS features**: API and web are boilerplate. Start at task 1 below.
-- **Placeholder domains**: `spatial-cartolith.example.com` in
-  `infrastructure/environment.ts` — set real Route53 zone + account before
-  deploying.
+## Known Issues
+- **`yarn lint` broken** — ESLint 10 flat-config incompatibility (inherited template issue)
+- **No real GIS data** — all map data is 6 hardcoded mock Brisbane locations
+- **PostGIS not wired to Lambda** — Docker local only
+- **Placeholder domain** — `spatial-cartolith.example.com` must be replaced before any AWS deploy
+
+---
+
 
 ## Conventions
 
