@@ -37,7 +37,7 @@ export class EmailController {
 
       const messageId = await emailService.sendCustomEmail({
         to,
-        from: from || { name: "Template API", email: "noreply@example.com" },
+        from: from || { name: "Spatial Cartolith API", email: "noreply@example.com" },
         subject,
         html,
         text,

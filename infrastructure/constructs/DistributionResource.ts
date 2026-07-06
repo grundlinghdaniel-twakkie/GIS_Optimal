@@ -61,7 +61,7 @@ export class DistributionResource extends Construct {
           origin: new origins.S3Origin(props.frontEndBucket, {
             originAccessIdentity: new cloudfront.OriginAccessIdentity(
               this,
-              "GaryTemplateOAI"
+              "SpatialCartolithOAI"
             ),
           }),
           cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,

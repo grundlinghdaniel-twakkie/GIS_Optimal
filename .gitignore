@@ -43,3 +43,10 @@ yarn-error.log*
 .turbo/
 .next/
 out/
+
+# Python (etl/)
+__pycache__/
+*.pyc
+.venv/
+venv/
+.python-version

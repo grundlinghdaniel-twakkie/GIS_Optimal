@@ -1,0 +1,7 @@
+psycopg[binary]>=3.1
+python-dotenv>=1.0
+requests>=2.31
+# Uncomment when loading shapefiles/GeoPackages (ABS boundaries etc.):
+# geopandas>=1.0
+# sqlalchemy>=2.0
+# geoalchemy2>=0.15

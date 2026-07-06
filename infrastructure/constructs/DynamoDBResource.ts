@@ -14,8 +14,8 @@ export class DynamoDBResource extends Construct {
     super(scope, id);
 
     // DynamoDB table
-    this.table = new dynamodb.Table(this, "cdk-templates-table", {
-      tableName: `gary-templates-${props.stageName}`,
+    this.table = new dynamodb.Table(this, "spatial-cartolith-table", {
+      tableName: `spatial-cartolith-${props.stageName}`,
       partitionKey: { name: "createdBy", type: dynamodb.AttributeType.STRING },
       sortKey: { name: "createdAt", type: dynamodb.AttributeType.NUMBER },
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,

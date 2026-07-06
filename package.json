@@ -1,5 +1,5 @@
 {
-  "name": "gary-template",
+  "name": "spatial-cartolith",
   "private": true,
   "version": "1.0.0",
   "scripts": {
@@ -22,10 +22,12 @@
     "@eslint/eslintrc": "^3.3.3",
     "@eslint/js": "^10.0.1",
     "@types/node": "^25.3.0",
+    "@typescript-eslint/eslint-plugin": "^8.62.1",
     "@typescript-eslint/parser": "^8.56.0",
     "esbuild": "^0.27.3",
     "eslint": "^10.0.1",
     "globals": "^17.3.0",
+    "jiti": "^2.7.0",
     "typescript": "^5.9.3"
   },
   "packageManager": "yarn@4.10.3"

@@ -72,11 +72,11 @@ export class MyStack extends cdk.Stack {
     );
 
     this.frontend = new FrontEndBucketResource(this, {
-      name: `gary-template-frontend-bucket-${this.region}-${stageName}`,
+      name: `spatial-cartolith-frontend-bucket-${this.region}-${stageName}`,
     });
 
     this.distribution = new DistributionResource(this, {
-      name: "gary-template-cloudfront",
+      name: "spatial-cartolith-cloudfront",
       account: this.account,
       stageName,
       domainName,

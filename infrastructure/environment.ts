@@ -10,8 +10,9 @@ export enum AwsEnvironment {
 const templateStackPropsDict: Record<AwsEnvironment, StackConfig> = {
   [AwsEnvironment.Production]: {
     stageName: "prod",
-    siteName: "test.craigscounselling.com", // sitename
-    domainName: "craigscounselling.com", //zonename
+    // TODO: set real domain before any AWS deploy (needs a Route53 hosted zone)
+    siteName: "app.spatial-cartolith.example.com", // sitename
+    domainName: "spatial-cartolith.example.com", //zonename
     env: {
       account: "447259991240",
       region: "ap-southeast-2",
@@ -31,7 +32,7 @@ const getTemplateProps = (app: App) => {
 
   const config = templateStackPropsDict[stage as AwsEnvironment];
 
-  const stackName = `Template-${config.stageName}`;
+  const stackName = `Cartolith-${config.stageName}`;
   return {
     stackName,
     env: { account, region },

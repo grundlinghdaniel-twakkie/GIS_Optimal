@@ -1,0 +1,22 @@
+services:
+  db:
+    # multi-arch build (works natively on Apple Silicon; postgis/postgis is amd64-only)
+    image: imresamu/postgis:16-3.4
+    container_name: cartolith-db
+    environment:
+      POSTGRES_USER: cartolith
+      POSTGRES_PASSWORD: cartolith
+      POSTGRES_DB: cartolith
+    ports:
+      - "5432:5432"
+    volumes:
+      - cartolith-pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cartolith -d cartolith"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  cartolith-pgdata:
