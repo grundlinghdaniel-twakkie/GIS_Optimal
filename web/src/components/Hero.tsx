@@ -1,6 +1,8 @@
 import { ArrowRight, MapPin } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 
 export default function Hero() {
+  const navigate = useNavigate()
   return (
     <div className="w-full pt-32 pb-20 px-6 bg-gradient-to-br from-blue-50 via-white to-blue-50">
       <div className="max-w-6xl mx-auto">
@@ -21,7 +23,10 @@ export default function Hero() {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4">
-              <button className="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium flex items-center justify-center space-x-2">
+              <button
+                onClick={() => navigate('/analyze')}
+                className="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium flex items-center justify-center space-x-2"
+              >
                 <span>Start Free Analysis</span>
                 <ArrowRight size={18} />
               </button>

@@ -1,6 +1,8 @@
 import { ArrowRight } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 
 export default function CTA() {
+  const navigate = useNavigate()
   return (
     <section className="py-20 px-6 bg-gradient-to-r from-blue-600 to-blue-800">
       <div className="max-w-4xl mx-auto text-center">
@@ -11,7 +13,10 @@ export default function CTA() {
           Start with a free analysis today. No credit card required. Get instant insights into your potential fuel station locations.
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <button className="px-8 py-4 bg-white text-blue-600 rounded-lg hover:bg-gray-100 transition font-bold flex items-center justify-center space-x-2">
+          <button
+            onClick={() => navigate('/analyze')}
+            className="px-8 py-4 bg-white text-blue-600 rounded-lg hover:bg-gray-100 transition font-bold flex items-center justify-center space-x-2"
+          >
             <span>Start Free Analysis</span>
             <ArrowRight size={20} />
           </button>
