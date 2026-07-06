@@ -1,0 +1,188 @@
+# Architecture Decisions — Cartolith
+*Decision record for data, infra and code standards. Written 2026-07-06 so any
+future contributor (human or AI) executes rather than re-derives. Read this
+before touching data or infra. Companion docs: [SPEC.md](SPEC.md) (what to
+build, in order), [NEEDED_FROM_YOU.md](NEEDED_FROM_YOU.md) (owner actions).*
+
+Format: each decision states the choice, the why, and what was rejected.
+Change a decision by editing it here and noting the date — not by silently
+diverging in code.
+
+---
+
+## D-001 — Canonical data store: PostGIS everywhere
+
+**Choice:** One PostGIS schema (`cartolith`) is the single source of truth for
+all spatial data. Locally it runs in Docker (`docker-compose.yml`, already in
+place). In production it will be a hosted Postgres with PostGIS (see D-005).
+Identical schema, identical queries; only `DATABASE_URL` changes.
+
+**Why:** Every downstream need — scoring queries (ST_DWithin, KNN), vector
+tiles (ST_AsMVT), future isochrone joins — is a PostGIS query. One store means
+ETL writes once and every consumer reads the same tables. Offline-first falls
+out naturally: the full stack must run against local Docker with zero cloud
+dependencies before anything deploys.
+
+**Rejected:**
+- *DynamoDB for spatial data* — no real spatial queries; the template's
+  DynamoDB construct stays unused for spatial work (remove or repurpose later).
+- *Flat GeoJSON files served to the client* — fine for toys; dies at national
+  SA2 scale (100MB+ payloads) and can't score.
+
+## D-002 — Raw data layout: reproducible, file-first ETL
+
+**Choice:** Source datasets are downloaded to `data/raw/<source>/` (gitignored)
+by checked-in download scripts. A checked-in `data/MANIFEST.md` records every
+source: URL, licence, retrieval date, refresh cadence. ETL scripts read only
+from `data/raw/` or a documented API, transform, and **upsert** into PostGIS
+keyed on the source's stable ID. Re-running any ETL script is always safe.
+
+**Why:** The repo can rebuild the entire database from nothing:
+`download → load → done`. No hand-curated database state anyone is afraid to
+drop. `docker compose down -v` stays a non-event. Keep source records in a
+`raw JSONB` column where practical, for audit (existing convention).
+
+**Rejected:** committing data files to git (bloat; ABS GeoPackages are
+100MB+), and hand-loading via GUI tools (unreproducible).
+
+## D-003 — ETL orchestration: idempotent scripts + GitHub Actions cron
+
+**Choice:** ETL stays plain, idempotent Python scripts in `etl/scripts/`, one
+per dataset, runnable locally with a `.env`. Scheduled refresh in production is
+a **GitHub Actions workflow on cron** that runs the same scripts against the
+hosted `DATABASE_URL` (repo secret). Cadence per dataset is recorded in
+`data/MANIFEST.md` (Census: ~never; AADT: yearly; OSM fuel stations: monthly).
+
+**Why:** Our datasets change rarely and pipelines have no fan-out or
+inter-step dependencies — the defining use cases for Step Functions are
+absent. GitHub Actions is free at this volume, has logs/retries/manual
+dispatch built in, requires zero AWS infrastructure, and runs the *identical*
+scripts a developer runs locally.
+
+**Rejected:**
+- *AWS Step Functions* — orchestration ceremony with nothing to orchestrate.
+  Revisit only if a pipeline grows real DAG dependencies.
+- *EventBridge → Lambda ETL* — geopandas/GDAL dependencies are painful in
+  Lambda (container images, 250MB layers) for no benefit at our cadence.
+- *Airflow/Dagster* — a service to babysit; wildly out of proportion.
+
+## D-004 — Serving spatial layers: Lambda vector-tile service (ST_AsMVT), CloudFront-cached
+
+**Choice:** A single tile endpoint `GET /tiles/{layer}/{z}/{x}/{y}.mvt`
+implemented as a pure handler that runs SQL `ST_AsMVT` against PostGIS.
+Locally it mounts in the existing Fastify dev server against Docker PostGIS —
+**fully offline**. In production the same handler runs in the existing Lambda
+behind API Gateway, with CloudFront caching tiles at long TTLs. Layers are
+declared in one registry (name → table, geometry column, attributes, min/max
+zoom, simplification) — adding a layer is registry data, not a new route.
+First layer: `population` (SA2 polygons + census attributes). Second:
+`fuel_stations` (points).
+
+**Why:** The data already lives in PostGIS (D-001), so dynamic MVT is the
+shortest path from ETL to pixels and stays in lock-step with the database —
+no bake step to forget. CloudFront absorbs cost: these layers change monthly
+at most, so cache hit rates approach 100% and Lambda/DB invocations round to
+zero. MapLibre consumes MVT natively.
+
+**Rejected (for now, revisit if cost or cold-start bites):**
+- *Pre-baked PMTiles on S3 (tippecanoe)* — genuinely the cheapest possible
+  serving (zero compute) and the designated escape hatch for immutable layers.
+  Not first choice because it adds a bake-and-upload step per data refresh and
+  a second source of truth. Documented here so the future optimization is a
+  known move, not a rethink.
+- *Dedicated tile server (pg_tileserv/martin on ECS)* — an always-on container
+  to pay for and patch; conflicts with scale-to-zero economics.
+
+## D-005 — Production database hosting: Neon free tier
+
+**Choice:** Neon serverless Postgres (ap-southeast-1 or closest region),
+PostGIS enabled — supported on the free plan: 0.5GB storage, 100 compute-hours
+per project/month, scale-to-zero. Lambda connects through Neon's pooled
+connection string. Simplified geometries keep national SA2 + fuel stations +
+QLD AADT comfortably under 0.5GB.
+
+**Why:** $0 at MVP traffic, real PostGIS, and scale-to-zero matches the
+CloudFront-cached tile design (D-004): the DB sleeps unless a cache miss or a
+scoring query lands. Upgrade path (Launch plan) is a knob, not a migration.
+
+**Rejected:**
+- *RDS Postgres* — ~AU$25+/mo idle. Violates the minimal-cost constraint
+  before the product earns a dollar.
+- *Supabase* — perfectly acceptable fallback (free tier, PostGIS); Neon wins
+  on scale-to-zero economics and pure-Postgres focus. If Neon disappoints,
+  Supabase is the swap.
+- *Postgres in the codespace exposed to Lambda* — not a production posture.
+
+## D-006 — Mock-fallback policy: every consumer degrades gracefully
+
+**Choice:** Data access goes through provider seams with an explicit fallback
+chain, at both tiers:
+- **Web:** a data-provider module tries the API; on unreachable/empty it falls
+  back to the deterministic client mock (`web/src/lib/scoring.ts`) and the UI
+  shows a subtle "sample data" badge. Map layers degrade by hiding, never by
+  breaking the map.
+- **API:** scoring and tile routes detect missing tables/empty DB and serve
+  seeded fixture responses with an `X-Cartolith-Data: fixture` header.
+
+**Why:** The demo must never white-screen — not offline, not mid-ETL, not
+when Neon is asleep and cold. The mock engine's output type *is* the API
+contract (`web/src/lib/sites.ts`), which is what makes silent substitution
+possible. This also keeps `yarn dev:web` useful with no backend running.
+
+**Rejected:** hard failures with error states as the primary path (fine for
+internal tools; this is a sales surface).
+
+## D-007 — "Visitors" metric: modelled proxy, honestly labelled
+
+**Choice:** Placer.ai's headline metric is foot traffic from a phone-location
+panel we do not have and will not buy at MVP. Our equivalent is a **modelled
+visits estimate**: nearest-AADT × industry turn-in-rate benchmarks, adjusted
+by population within catchment and competitor count. Always labelled
+"modelled estimate" in UI and reports — never presented as measured footfall.
+
+**Why:** Honest, defensible with open data, and specific to fuel (drive-by
+capture is *the* fuel metric; foot-traffic panels are actually a poor fit for
+servos). Credibility is our differentiator against black-box panels (see
+landing page data section).
+
+**Rejected:** buying a location-data panel (cost, privacy posture, AU coverage
+is weak anyway); scraping Google popular-times (ToS violation).
+
+## D-008 — Payments: Stripe, Payment Links first
+
+**Choice:** When monetisation lands (Milestone 3): start with a **Stripe
+Payment Link** for the $20 report (zero backend code, report delivered by
+email) → then Stripe Checkout + webhook → report unlock in-app. Product/price
+IDs and keys live in config/secrets, never inline (D-009).
+
+**Why:** Payment Links validate willingness-to-pay with an afternoon of work.
+Checkout+webhook is the durable integration once there's a signal. Owner
+action required first (Stripe account + ABN — see NEEDED_FROM_YOU.md).
+
+## D-009 — Code standards
+
+- **Functional style:** pure functions for transforms/scoring; side effects
+  (fetch, DB, IO) at the edges. The scoring engine and tile SQL builders are
+  pure and unit-testable.
+- **DRY via shared contracts:** types in `web/src/lib/sites.ts` define the
+  API contract; the future `handlers/` scoring route implements *that* type.
+  One definition of `ScoredSite`, one weights table, one score-color scale.
+- **Separation of concerns:** `etl/` produces tables; `handlers/` reads tables
+  and serves HTTP; `web/` consumes HTTP with a mock fallback. No layer reaches
+  around another (web never queries Postgres).
+- **No magic strings:** layer names, table names, source URLs, tier prices,
+  API paths live in dedicated config/constants modules per package
+  (`etl/config.py`, `handlers/src/config`, `web/src/lib/constants.ts` as they
+  land). A string that appears twice becomes a constant.
+
+## D-010 — Business verticals are config, not code
+
+**Choice:** Business types (fuel first; bakery/café showcased; more sold
+later) are entries in one config: label, icon, criteria weights, benchmark
+constants, required layers. The scoring engine, UI dropdown and future API all
+read that config. Adding a paid vertical = adding a config entry + (maybe) a
+dataset, zero engine changes. The weights table in `web/src/lib/scoring.ts`
+is the seed of this registry.
+
+**Why:** "Fuel is just the start" (owner). Verticals as data keeps the moat
+scalable and lets us sell new verticals without destabilising fuel.
