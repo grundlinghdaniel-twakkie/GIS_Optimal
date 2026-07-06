@@ -29,12 +29,13 @@ function seedFrom(lat: number, lng: number, business: BusinessType): number {
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 
-// Composite weights per business type — fuel cares most about traffic,
-// cafés about resident/worker density.
+// Composite weights per business type — mirrors the server registry
+// (handlers/src/scoring/verticals.ts); this copy powers the offline mock.
 const WEIGHTS: Record<BusinessType, SiteCriteria> = {
-  fuel: { traffic: 0.4, population: 0.2, competition: 0.25, accessibility: 0.15 },
-  bakery: { traffic: 0.2, population: 0.35, competition: 0.3, accessibility: 0.15 },
-  cafe: { traffic: 0.15, population: 0.4, competition: 0.3, accessibility: 0.15 },
+  qsr: { traffic: 0.35, population: 0.25, competition: 0.25, accessibility: 0.15 },
+  cafe: { traffic: 0.1, population: 0.45, competition: 0.3, accessibility: 0.15 },
+  restaurant: { traffic: 0.15, population: 0.4, competition: 0.3, accessibility: 0.15 },
+  fuel: { traffic: 0.45, population: 0.15, competition: 0.25, accessibility: 0.15 },
 }
 
 function composite(c: SiteCriteria, business: BusinessType): number {

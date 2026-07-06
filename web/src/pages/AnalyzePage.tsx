@@ -1,13 +1,16 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ChevronDown, Download, Lock, Loader2, Check } from 'lucide-react'
-import MapWidget from '../components/MapWidget'
+import { ArrowLeft, ChevronDown, Download, Lock, Loader2, Check, Layers } from 'lucide-react'
+import MapWidget, { type LayerToggles } from '../components/MapWidget'
 import SuburbSearch from '../components/SuburbSearch'
 import { Logo } from '../components/Navigation'
 import { analyzeArea } from '../lib/scoring'
+import { fetchAnalysis, type DataState } from '../lib/provider'
 import type { PlaceResult } from '../lib/geocode'
 import {
   BUSINESS_OPTIONS,
+  COMPETITOR_CATEGORY,
+  DEFAULT_BUSINESS,
   scoreColor,
   type AnalysisResult,
   type BusinessType,
@@ -33,30 +36,60 @@ function CriteriaBar({ label, value }: { label: string; value: number }) {
   )
 }
 
+function DataBadge({ state }: { state: DataState }) {
+  const live = state === 'live'
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+        live
+          ? 'bg-emerald-400/10 text-emerald-300 border border-emerald-400/30'
+          : 'bg-amber-400/10 text-amber-300 border border-amber-400/30'
+      }`}
+      title={live ? 'Scored from real QLD datasets' : 'Demo scores — live data unavailable for this area'}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full ${live ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+      {live ? 'Live data' : 'Sample data'}
+    </span>
+  )
+}
+
 export default function AnalyzePage() {
   const navigate = useNavigate()
-  const [businessType, setBusinessType] = useState<BusinessType>('fuel')
+  const [businessType, setBusinessType] = useState<BusinessType>(DEFAULT_BUSINESS)
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [area, setArea] = useState<PlaceResult>(DEFAULT_AREA)
   const [isAnalysing, setIsAnalysing] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [showPaywall, setShowPaywall] = useState(false)
+  const [dataState, setDataState] = useState<DataState>('sample')
+  const [layers, setLayers] = useState<LayerToggles>({ population: true, competitors: true })
 
-  // Client-side mock engine for now — becomes a fetch to /api/sites in
-  // Milestone 2 (docs/SPEC.md) with zero UI changes.
+  // Instant first paint from the offline mock, upgraded by the live API
+  // as soon as it responds (provider seam, D-006).
   const [analysis, setAnalysis] = useState<AnalysisResult>(() =>
-    analyzeArea(DEFAULT_AREA.lat, DEFAULT_AREA.lng, 'fuel', DEFAULT_AREA.label),
+    analyzeArea(DEFAULT_AREA.lat, DEFAULT_AREA.lng, DEFAULT_BUSINESS, DEFAULT_AREA.label),
   )
 
+  // Monotonic request id: only the latest analysis may write state, so a
+  // slow/aborted earlier request can't overwrite a newer result
+  // (StrictMode double-mount, rapid re-searches).
+  const requestSeq = useRef(0)
+
   const runAnalysis = useCallback((place: PlaceResult, business: BusinessType) => {
+    const id = ++requestSeq.current
     setIsAnalysing(true)
     setSelectedId(null)
-    // Simulated compute beat so results visibly refresh
-    setTimeout(() => {
-      setAnalysis(analyzeArea(place.lat, place.lng, business, place.label))
+    fetchAnalysis(place.lat, place.lng, business, place.label).then(({ result, state }) => {
+      if (id !== requestSeq.current) return
+      setAnalysis(result)
+      setDataState(state)
       setIsAnalysing(false)
-    }, 700)
+    })
   }, [])
+
+  useEffect(() => {
+    runAnalysis(DEFAULT_AREA, DEFAULT_BUSINESS)
+  }, [runAnalysis])
 
   const handlePlaceSelect = (place: PlaceResult) => {
     setArea(place)
@@ -86,6 +119,8 @@ export default function AnalyzePage() {
           selectedId={selectedId}
           onSelectSite={setSelectedId}
           center={{ lat: analysis.area.lat, lng: analysis.area.lng }}
+          layers={layers}
+          competitorCategory={COMPETITOR_CATEGORY[businessType]}
         />
       </div>
 
@@ -102,13 +137,16 @@ export default function AnalyzePage() {
           <div className="w-px h-5 bg-white/10" />
           <Logo size="sm" />
         </div>
-        <button
-          onClick={() => setShowPaywall(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-full text-sm font-semibold transition"
-        >
-          <Download size={14} />
-          Full report — $20
-        </button>
+        <div className="flex items-center gap-3">
+          <DataBadge state={dataState} />
+          <button
+            onClick={() => setShowPaywall(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-full text-sm font-semibold transition"
+          >
+            <Download size={14} />
+            Full report — $20
+          </button>
+        </div>
       </header>
 
       {/* Left workspace panel */}
@@ -157,6 +195,29 @@ export default function AnalyzePage() {
           {/* Suburb search */}
           <label className="block text-xs text-slate-500 mb-1.5">Search area — anywhere in Australia</label>
           <SuburbSearch onSelect={handlePlaceSelect} />
+
+          {/* Map layers */}
+          <div className="mt-4 flex items-center gap-2 text-xs">
+            <Layers size={13} className="text-slate-500" />
+            {(
+              [
+                { key: 'population', label: 'Population' },
+                { key: 'competitors', label: 'Competitors' },
+              ] as { key: keyof LayerToggles; label: string }[]
+            ).map(l => (
+              <button
+                key={l.key}
+                onClick={() => setLayers(prev => ({ ...prev, [l.key]: !prev[l.key] }))}
+                className={`px-2.5 py-1 rounded-full border transition ${
+                  layers[l.key]
+                    ? 'bg-emerald-400/10 border-emerald-400/40 text-emerald-300'
+                    : 'bg-slate-800/60 border-white/10 text-slate-500'
+                }`}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Results */}

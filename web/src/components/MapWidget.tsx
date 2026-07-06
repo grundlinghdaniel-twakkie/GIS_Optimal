@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useRef } from 'react'
-import Map, { NavigationControl, ScaleControl, Marker, Popup } from 'react-map-gl/maplibre'
+import Map, { NavigationControl, ScaleControl, Marker, Popup, Source, Layer } from 'react-map-gl/maplibre'
 import type { MapRef } from 'react-map-gl/maplibre'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { scoreColor, scoreLabel, type ScoredSite } from '../lib/sites'
+import { MAP_ATTRIBUTION, TILE_LAYERS, tileUrlTemplate } from '../lib/constants'
 
 // Free CARTO basemap — no token required
 const MAP_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
+
+export interface LayerToggles {
+  population: boolean
+  competitors: boolean
+}
 
 interface MapWidgetProps {
   sites: ScoredSite[]
@@ -13,9 +19,19 @@ interface MapWidgetProps {
   onSelectSite: (id: string | null) => void
   /** Centre of the analysed area; map re-fits when this changes */
   center: { lat: number; lng: number }
+  layers: LayerToggles
+  /** POI category rendered as competitors (fast_food/cafe/restaurant/fuel) */
+  competitorCategory: string
 }
 
-export default function MapWidget({ sites, selectedId, onSelectSite, center }: MapWidgetProps) {
+export default function MapWidget({
+  sites,
+  selectedId,
+  onSelectSite,
+  center,
+  layers,
+  competitorCategory,
+}: MapWidgetProps) {
   const mapRef = useRef<MapRef>(null)
 
   // Re-fit whenever a new analysis lands
@@ -49,10 +65,63 @@ export default function MapWidget({ sites, selectedId, onSelectSite, center }: M
         initialViewState={{ longitude: center.lng, latitude: center.lat, zoom: 12 }}
         mapStyle={MAP_STYLE}
         style={{ width: '100%', height: '100%' }}
-        attributionControl={false}
+        attributionControl={{ compact: true, customAttribution: MAP_ATTRIBUTION }}
       >
         <NavigationControl position="top-right" />
         <ScaleControl position="bottom-right" />
+
+        {/* Real data layers from the local/deployed tile service (D-004).
+            Sources stay mounted; visibility toggles via layout. */}
+        <Source
+          id="population"
+          type="vector"
+          tiles={[tileUrlTemplate('population')]}
+          minzoom={TILE_LAYERS.population.minZoom}
+          maxzoom={15}
+        >
+          <Layer
+            id="population-fill"
+            type="fill"
+            source-layer={TILE_LAYERS.population.sourceLayer}
+            layout={{ visibility: layers.population ? 'visible' : 'none' }}
+            paint={{
+              'fill-color': [
+                'interpolate',
+                ['linear'],
+                ['coalesce', ['get', 'population'], 0],
+                0, 'rgba(52, 211, 153, 0.02)',
+                4000, 'rgba(52, 211, 153, 0.12)',
+                9000, 'rgba(52, 211, 153, 0.25)',
+                15000, 'rgba(16, 185, 129, 0.4)',
+                25000, 'rgba(6, 182, 212, 0.55)',
+              ],
+              'fill-outline-color': 'rgba(52, 211, 153, 0.25)',
+            }}
+          />
+        </Source>
+
+        <Source
+          id="pois"
+          type="vector"
+          tiles={[tileUrlTemplate('pois')]}
+          minzoom={TILE_LAYERS.pois.minZoom}
+          maxzoom={15}
+        >
+          <Layer
+            id="competitor-dots"
+            type="circle"
+            source-layer={TILE_LAYERS.pois.sourceLayer}
+            filter={['==', ['get', 'category'], competitorCategory]}
+            layout={{ visibility: layers.competitors ? 'visible' : 'none' }}
+            paint={{
+              'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 2, 14, 5],
+              'circle-color': '#f87171',
+              'circle-opacity': 0.85,
+              'circle-stroke-width': 1,
+              'circle-stroke-color': 'rgba(2, 6, 23, 0.8)',
+            }}
+          />
+        </Source>
 
         {sites.map(site => (
           <Marker
@@ -133,6 +202,12 @@ export default function MapWidget({ sites, selectedId, onSelectSite, center }: M
             <span className="text-slate-300">{item.label}</span>
           </div>
         ))}
+        {layers.competitors && (
+          <div className="flex items-center gap-2 mt-2 pt-2 border-t border-white/10">
+            <span className="w-2.5 h-2.5 rounded-full bg-red-400/90" />
+            <span className="text-slate-300">Competitors</span>
+          </div>
+        )}
       </div>
     </div>
   )

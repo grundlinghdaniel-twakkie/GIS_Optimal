@@ -50,7 +50,9 @@ export const NORMS = {
 
 /** Search geometry constants (metres) */
 export const SEARCH = {
-  defaultRadiusKm: 3,
+  // TMR counts state-declared roads only — a wider net keeps CBD searches
+  // (few declared corridors nearby) returning a useful shortlist
+  defaultRadiusKm: 5,
   maxRadiusKm: 10,
   candidateSpacingM: 800,
   maxCandidates: 12,

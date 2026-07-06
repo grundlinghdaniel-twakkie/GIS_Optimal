@@ -8,11 +8,13 @@ it). [NEEDED_FROM_YOU.md](NEEDED_FROM_YOU.md) — actions only the owner can do.
 
 ## Positioning
 
-**Cartolith** — fuel site selection intelligence for Australia.
+**Cartolith** — site selection intelligence for Australia.
 The Placer.ai of the AU market, but focused, affordable, and built on open
 Australian data (ABS Census, state traffic counts) instead of US foot-traffic
-panels. First vertical: **fuel stations**. Verticals are config, not code
-(D-010) — bakery/café showcased now, more sold later.
+panels. Hero self-serve vertical: **QSR & takeaway** (D-011 — the eatery
+segment our AADT data genuinely predicts); café and restaurant in the
+dropdown; **fuel** is the enterprise/consulting flagship. Verticals are
+config, not code (D-010).
 
 **One-liner:** *"Know where to build before you buy the land."*
 
@@ -77,92 +79,85 @@ What Placer sells, our equivalent, and where it lands:
 - [x] Verified: tsc + prod build clean, screenshot-verified E2E including live
       Parramatta geocode → score → fly-to
 
-## Milestone 2 — Real data under the map *(next — local/offline first)*
+## Milestone 2 — Real data under the map *(core shipped 2026-07-07)*
 
 **Goal:** the map shows real Australian layers served from local PostGIS, and
 site scores come from SQL against real data. Everything runs offline; CDK
 synth passes but nothing deploys. Decisions governing this milestone:
-D-001…D-006.
+D-001…D-006, D-011. Current ingest scope: **QLD** (schema national; other
+states = re-run loaders, M4).
 
-### 2.0 Foundations
-- [ ] Config modules (no magic strings, D-009): `etl/config.py` (table names,
-      source URLs, SRIDs), `handlers/src/config` additions (layer registry,
-      tile path), `web/src/lib/constants.ts` (API paths, tile URL template,
-      layer ids)
-- [ ] `data/` conventions: `data/raw/<source>/` gitignored;
-      `data/MANIFEST.md` checked in — source URL, licence, retrieved date,
-      refresh cadence per dataset (D-002)
-- [ ] Download scripts per source (curl/python), so a fresh clone can rebuild
-      the DB from nothing
+### 2.0 Foundations ✅
+- [x] Config modules (D-009): `etl/config.py`, `handlers/src/config` (tile
+      constants, API paths), `web/src/lib/constants.ts`
+- [x] `data/raw/<source>/` gitignored; `data/MANIFEST.md` with source,
+      licence, cadence per dataset (D-002)
+- [x] Loaders self-download and cache raw files — fresh clone rebuilds the DB
+      from nothing
 
-### 2.1 ETL — population layer (ABS)
-- [ ] SA2 boundaries: ABS ASGS Ed.3 (2021) GeoPackage (GDA2020) download
-      script; **alternative documented in MANIFEST:** ABS ArcGIS FeatureServer
-      (`geo.abs.gov.au/arcgis/rest/services/ASGS2021/SA2/FeatureServer`)
-      GeoJSON paging for no-download loads
-- [ ] Census attributes: 2021 DataPack tables (G01 population, G02 medians —
+### 2.1 ETL — population layer (ABS) ✅
+- [x] SA2 boundaries via ABS ArcGIS FeatureServer (paged GeoJSON,
+      server-side generalised ~50m); GeoPackage alternative in MANIFEST
+- [x] Census 2021 DataPack G01 (population) + G02 (median weekly personal
       income) joined on SA2 code
-- [ ] `etl/scripts/load_abs_population.py` → upsert
-      `cartolith.population_areas` (geometry simplified for tiles at load
-      time; keep full-res in a sibling column if cheap)
-- [ ] Start QLD-only if national blows local resources; schema stays national
-- [ ] Verify: row counts, `check_db.py` extended to assert layer presence
+- [x] `load_abs_population.py` → 546 QLD SA2s, 5.14M total population
+      (matches ABS QLD 2021 ✓)
 
-### 2.2 ETL — existing fuel stations (competitors)
-- [ ] `etl/scripts/load_fuel_stations.py`: OSM Overpass `amenity=fuel` for
-      Australia → upsert `cartolith.fuel_stations` (osm_id key, name, brand,
-      operator, raw JSONB) — this is our own snapshot/copy (owner requirement:
-      "existing fuel stations should be somewhere")
-- [ ] Refresh cadence monthly (MANIFEST); script idempotent
-- [ ] Later enrichment path noted: QLD fuel-prices API station list once the
-      owner registers (see NEEDED_FROM_YOU.md)
+### 2.2 ETL — competitor POIs ✅
+- [x] `load_osm_pois.py` (Overpass + mirror fallback) → `cartolith.pois`:
+      2,949 restaurants, 2,678 cafés, 2,433 fast food, **1,720 fuel
+      stations** (our own snapshot — owner requirement), QLD
+- [x] Monthly cadence in MANIFEST; delete cache file to force refetch
+- [x] QLD fuel-prices API noted as future enrichment (owner signup)
 
-### 2.3 ETL — traffic (QLD AADT)
-- [ ] `etl/scripts/load_qld_traffic.py`: QLD Transport & Main Roads "Traffic
-      census for the state-declared road network" (data.qld.gov.au) → upsert
-      `cartolith.traffic_counts` (site id key, AADT, year, geometry)
+### 2.3 ETL — traffic (QLD AADT) ✅
+- [x] `load_qld_traffic.py`: TMR road location & traffic CSV (points every
+      10m, sampled to 1/500m) → 70,760 AADT points, max 92k veh/day
 - [ ] NSW/VIC equivalents deferred to M4 (go-national)
 
-### 2.4 Vector tile service (the new real layer, runs fully locally)
-- [ ] Layer registry in `handlers/` config: `population`, `fuel_stations` —
-      name → table, geom column, attributes, zoom range (D-004)
-- [ ] `GET /tiles/{layer}/{z}/{x}/{y}.mvt` — pure SQL-builder (unit-testable)
-      + thin Fastify route; ST_AsMVT/ST_TileEnvelope; proper 204 on empty,
-      cache headers
-- [ ] Runs locally against Docker PostGIS via `yarn dev:handlers` — demo:
-      population choropleth polygons visible on the local map
-- [ ] Fixture fallback when table missing/DB down (`X-Cartolith-Data:
-      fixture`, D-006)
+### 2.4 Vector tile service ✅ (fully local)
+- [x] Layer registry: `population`, `pois`, `traffic` (D-004)
+- [x] `GET /tiles/{layer}/{z}/{x}/{y}` — pure SQL builder + thin Fastify
+      route; ST_AsMVT/ST_TileEnvelope; 204 on empty; long-TTL cache headers
+- [x] Runs against Docker PostGIS in the same local Fastify server
+      (`yarn dev` in handlers/, port 3000); population choropleth verified
+      on the local map
+- [x] Degrades to 204 + `x-cartolith-data: unavailable` when DB down (D-006)
 
-### 2.5 Web — real layers on the map
-- [ ] Layer toggle UI on /analyze: population choropleth (opacity-graded),
-      existing fuel stations (competitor pins/dots)
-- [ ] Data-provider seam in web (D-006): tiles/API when reachable, mock +
-      "sample data" badge when not
-- [ ] Choropleth styling per dataviz sanity: quantile breaks, legend
+### 2.5 Web — real layers on the map ✅
+- [x] Layer toggles on /analyze: population choropleth + competitor dots
+      (filtered to the selected vertical's category)
+- [x] Provider seam (D-006): live API → coalesced in-flight requests →
+      offline mock fallback; **Live data / Sample data badge** in the top bar
+- [x] Required attribution (OSM/ABS/TMR) on the map
+- [ ] Choropleth upgrade: quantile breaks + gradient legend (currently linear
+      interpolation ramp)
 
-### 2.6 Scoring API — real scores
-- [ ] `GET /api/sites?lat&lng&radius&business` in `handlers/`: SQL scoring —
-      weighted(nearest AADT, population within 1km, competitors within 500m,
-      accessibility placeholder) returning the `AnalysisResult` contract
-      exactly (D-009); weights from the shared business-vertical config
-      (D-010); pg client via `DATABASE_URL`
-- [ ] Web swaps mock → API behind the provider seam; UI untouched
-- [ ] Candidate-site generation strategy v1 documented in code: grid/road-snap
-      points within radius (listings integration is M4)
+### 2.6 Scoring API — real scores ✅
+- [x] `GET /sites?lat&lng&radius_km&business`: candidates = highest-AADT road
+      points within radius (800m spacing); SQL metrics per site —
+      density-apportioned population within 1km, competitors within 500m by
+      vertical category, road-count accessibility; returns `AnalysisResult`
+      contract exactly
+- [x] Vertical weights registry server-side (qsr/cafe/restaurant/fuel,
+      D-010/D-011); web mock mirrors shape
+- [x] Web consumes API through the provider seam; verified live end-to-end
+      (Brisbane qsr: Pacific Motorway sites, real AADT/population/competitors)
+- [x] Candidate strategy documented in code; listings integration is M4
 
 ### 2.7 Infra readiness (no deploy)
-- [ ] CDK: tile + API routes wired into existing API Gateway/Lambda constructs;
-      CloudFront cache behavior for `/tiles/*` (long TTL); `DATABASE_URL` as
-      env/secret placeholder
-- [ ] **`yarn build:stack` (synth) passes** with placeholder domain
-- [ ] GitHub Actions workflow files for ETL cron written but disabled/manual
-      dispatch until prod DB exists (D-003)
+- [x] CloudFront `/api/tiles/*` cached behavior (1-day default TTL) ahead of
+      uncached `/api/*`; `DATABASE_URL` env on the fastify Lambda
+- [x] **`yarn build:stack` (synth) passes offline** (hosted-zone lookups
+      pre-seeded in `cdk.context.json`; template verified)
+- [ ] GitHub Actions ETL workflow (manual dispatch until prod DB exists,
+      D-003)
 
-### 2.8 Housekeeping
+### 2.8 Housekeeping (remaining)
 - [ ] DB migrations tool (dbmate or node-pg-migrate) once schema settles
-- [ ] Unit tests: SQL builders, scoring weights, tile registry
-- [ ] Update this file's checkboxes + MANIFEST as each lands; commit to `dev`
+- [ ] Unit tests: tile SQL builders, scoring maths, vertical weights
+- [ ] Truncated TMR road names ("Pacific Motorw…") — clean description field
+      in ETL
 
 ## Milestone 3 — Deploy & monetise *(cheap, then paid)*
 

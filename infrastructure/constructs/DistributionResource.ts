@@ -85,6 +85,22 @@ export class DistributionResource extends Construct {
           },
         ],
         additionalBehaviors: {
+          // Vector tiles are immutable between data refreshes: cache hard at
+          // the edge so Lambda/DB stay asleep (DECISIONS.md D-004). Must be
+          // listed before the catch-all /api/* behaviour.
+          "/api/tiles/*": {
+            origin: apiOrigin,
+            viewerProtocolPolicy:
+              cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+            allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD,
+            cachePolicy: new cloudfront.CachePolicy(this, "TileCachePolicy", {
+              defaultTtl: Duration.days(1),
+              maxTtl: Duration.days(30),
+              minTtl: Duration.seconds(0),
+              enableAcceptEncodingGzip: true,
+              enableAcceptEncodingBrotli: true,
+            }),
+          },
           "/api/*": {
             origin: apiOrigin,
             viewerProtocolPolicy:

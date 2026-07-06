@@ -4,22 +4,22 @@ const FEATURES = [
   {
     icon: Car,
     title: 'Traffic volume (AADT)',
-    description: 'Annual average daily traffic from state government counters — the #1 predictor of fuel volume.',
+    description: 'Annual average daily traffic from state government counters — the #1 predictor of drive-through and roadside revenue.',
   },
   {
     icon: Users,
     title: 'Demographics that matter',
-    description: 'Resident population, income and vehicle ownership within 1km, straight from ABS Census 2021.',
+    description: 'Resident population and income within 1km, straight from ABS Census 2021.',
   },
   {
     icon: Swords,
     title: 'Competition density',
-    description: 'Every existing fuel station within 500m mapped and weighed against your candidate site.',
+    description: 'Every competitor in your category within 500m — mapped from live OpenStreetMap data and weighed against your site.',
   },
   {
     icon: CornerUpRight,
     title: 'Access & turn-in',
-    description: 'Corner positions, arterial frontage and ease of entry — the details that make or break a servo.',
+    description: 'Road network density, corner positions and ease of entry — the details that make or break a roadside business.',
   },
   {
     icon: TrendingUp,
@@ -44,7 +44,7 @@ const STEPS = [
     icon: Cpu,
     num: '02',
     title: 'We score every site',
-    desc: 'Multi-criteria analysis across traffic, demographics, competition and access — weighted for fuel.',
+    desc: 'Multi-criteria analysis across traffic, demographics, competition and access — weighted for your business type.',
   },
   {
     icon: FileDown,
@@ -82,11 +82,12 @@ export default function Features() {
         <div>
           <p className="text-sm font-semibold text-emerald-400 tracking-widest uppercase mb-3">Why sites win</p>
           <h2 className="text-4xl md:text-5xl font-bold text-white tracking-tight mb-4 max-w-2xl">
-            Every factor that makes a fuel site work.
+            Every factor that makes a site work.
           </h2>
           <p className="text-lg text-slate-400 mb-16 max-w-2xl">
             Generic location tools average across every industry. Cartolith weights
-            each criterion the way fuel retail actually behaves.
+            each criterion the way your vertical actually behaves — QSR lives on
+            drive-by traffic, cafés on local density, fuel on both.
           </p>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
             {FEATURES.map(f => (

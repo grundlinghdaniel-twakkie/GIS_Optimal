@@ -102,10 +102,13 @@ export class MyStack extends cdk.Stack {
     );
 
     const environment = {
-      EMAIL_TO: "gbagnall8@gmail.com",
-      EMAIL_FROM: "hello@garyportfolio.club",
+      EMAIL_TO: process.env.EMAIL_TO ?? "",
+      EMAIL_FROM: process.env.EMAIL_FROM ?? "",
       CLERK_SECRET_KEY: clerkSecretKey,
       STAGE: this.stageName,
+      // Hosted PostGIS (Neon pooled URL — DECISIONS.md D-005). Set at deploy
+      // time; empty means tile/scoring routes degrade per D-006.
+      DATABASE_URL: process.env.DATABASE_URL ?? "",
     };
 
     // new OverdueCheckerResource(this, "overdue-checker-resource", {

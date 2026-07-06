@@ -9,7 +9,7 @@ const SOURCES = [
 
 const COMPARISON: { point: string; cartolith: string | true; others: string | false }[] = [
   { point: 'Built for Australia', cartolith: true, others: 'US-first, AU as an afterthought' },
-  { point: 'Fuel-specific scoring model', cartolith: true, others: 'Generic retail averages' },
+  { point: 'Vertical-tuned scoring (QSR, café, fuel)', cartolith: true, others: 'Generic retail averages' },
   { point: 'Free first analysis', cartolith: true, others: false },
   { point: 'Full report', cartolith: '$20, instant', others: 'Enterprise contract, weeks' },
 ]

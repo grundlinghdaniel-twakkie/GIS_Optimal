@@ -35,7 +35,7 @@ export default function Footer() {
           <div>
             <Logo size="sm" />
             <p className="text-sm text-slate-400 mt-4 leading-relaxed">
-              Fuel site selection intelligence, built for Australia on open
+              Site selection intelligence, built for Australia on open
               government data.
             </p>
           </div>

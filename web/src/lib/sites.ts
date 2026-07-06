@@ -2,7 +2,7 @@
 // scoring backend: `GET /api/sites` (Milestone 2, docs/SPEC.md) must return
 // this exact shape. The client mock in scoring.ts implements it today.
 
-export type BusinessType = 'fuel' | 'bakery' | 'cafe'
+export type BusinessType = 'qsr' | 'cafe' | 'restaurant' | 'fuel'
 
 export interface SiteCriteria {
   /** 0–100. Nearby annual average daily traffic, normalised. */
@@ -46,10 +46,22 @@ export const BUSINESS_OPTIONS: {
   icon: string
   description: string
 }[] = [
-  { value: 'fuel', label: 'Fuel Station', icon: '⛽', description: 'Petrol/diesel with convenience store' },
-  { value: 'bakery', label: 'Bakery', icon: '🥐', description: 'Artisan or franchise bakery' },
+  // Hero vertical first (DECISIONS.md D-011)
+  { value: 'qsr', label: 'QSR & Takeaway', icon: '🍔', description: 'Drive-through & roadside food' },
   { value: 'cafe', label: 'Café', icon: '☕', description: 'Coffee shop or café' },
+  { value: 'restaurant', label: 'Restaurant', icon: '🍽️', description: 'Sit-down dining' },
+  { value: 'fuel', label: 'Fuel Station', icon: '⛽', description: 'Petrol/diesel with convenience store' },
 ]
+
+export const DEFAULT_BUSINESS: BusinessType = 'qsr'
+
+/** Maps a vertical to the competitor POI category on the map layer */
+export const COMPETITOR_CATEGORY: Record<BusinessType, string> = {
+  qsr: 'fast_food',
+  cafe: 'cafe',
+  restaurant: 'restaurant',
+  fuel: 'fuel',
+}
 
 export function scoreColor(score: number): string {
   if (score >= 80) return '#34d399' // emerald-400

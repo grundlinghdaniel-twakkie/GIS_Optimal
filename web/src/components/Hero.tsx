@@ -13,7 +13,7 @@ export default function Hero() {
           <div className="inline-flex items-center gap-2 mb-8 px-4 py-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-sm font-medium text-emerald-300">
-              Fuel site intelligence · Built for Australia
+              Site selection intelligence · Built for Australia
             </span>
           </div>
 
@@ -26,9 +26,10 @@ export default function Hero() {
           </h1>
 
           <p className="text-lg md:text-xl text-slate-300 leading-relaxed mb-10 max-w-2xl">
-            Cartolith scores every candidate fuel site in any Australian suburb —
-            traffic volume, demographics, competition and access — in seconds,
-            not months of consulting.
+            Cartolith scores every candidate site for your next QSR, café,
+            restaurant or fuel stop in any Australian suburb — real traffic,
+            demographics, competition and access — in seconds, not months of
+            consulting.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4">
