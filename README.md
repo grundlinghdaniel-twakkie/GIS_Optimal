@@ -4,8 +4,9 @@ GIS consultancy platform. First product: **best business real-estate locator** �
 score available commercial lease spots using traffic volumes, population /
 demographics, and nearby competition, on a map.
 
-> New to this repo (human or AI)? Read [docs/AI_HANDOFF.md](docs/AI_HANDOFF.md)
-> first — it explains the current state and exactly what to build next.
+> New to this repo? Read [docs/HANDOVER.md](docs/HANDOVER.md) first — it
+> explains the current state, how the pieces fit together, and what to build
+> next.
 
 ## Stack
 
