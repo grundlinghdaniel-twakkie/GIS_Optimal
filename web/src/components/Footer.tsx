@@ -1,65 +1,67 @@
-import { MapPin } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Logo } from './Navigation'
+
+const COLUMNS = [
+  {
+    title: 'Product',
+    links: [
+      { label: 'Analyse a suburb', href: '/analyze', route: true },
+      { label: 'Product', href: '#product' },
+      { label: 'Data & methodology', href: '#data' },
+      { label: 'Pricing', href: '#pricing' },
+    ],
+  },
+  {
+    title: 'Company',
+    links: [
+      { label: 'Contact', href: '/contact', route: true },
+      { label: 'About', href: '#' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { label: 'Privacy Policy', href: '#' },
+      { label: 'Terms of Service', href: '#' },
+    ],
+  },
+]
 
 export default function Footer() {
   return (
-    <footer className="bg-gray-900 text-gray-300 py-12 px-6">
-      <div className="max-w-6xl mx-auto">
-        <div className="grid md:grid-cols-4 gap-8 mb-8">
-          {/* Brand */}
+    <footer className="bg-slate-950 border-t border-white/5 py-16 px-6">
+      <div className="max-w-7xl mx-auto">
+        <div className="grid md:grid-cols-4 gap-10 mb-12">
           <div>
-            <div className="flex items-center space-x-2 mb-4">
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-400 to-blue-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">GEO</span>
-              </div>
-              <span className="font-bold text-white">GIS Optimal</span>
-            </div>
-            <p className="text-sm text-gray-400">
-              Location intelligence powered by GIS expertise and full-stack development.
+            <Logo size="sm" />
+            <p className="text-sm text-slate-400 mt-4 leading-relaxed">
+              Fuel site selection intelligence, built for Australia on open
+              government data.
             </p>
           </div>
-
-          {/* Product */}
-          <div>
-            <h4 className="font-bold text-white mb-4">Product</h4>
-            <ul className="space-y-2 text-sm">
-              <li><a href="#" className="text-gray-400 hover:text-white transition">Features</a></li>
-              <li><a href="#pricing" className="text-gray-400 hover:text-white transition">Pricing</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white transition">Use Cases</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white transition">Documentation</a></li>
-            </ul>
-          </div>
-
-          {/* Company */}
-          <div>
-            <h4 className="font-bold text-white mb-4">Company</h4>
-            <ul className="space-y-2 text-sm">
-              <li><a href="#" className="text-gray-400 hover:text-white transition">About</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white transition">Blog</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white transition">Careers</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white transition">Contact</a></li>
-            </ul>
-          </div>
-
-          {/* Legal */}
-          <div>
-            <h4 className="font-bold text-white mb-4">Legal</h4>
-            <ul className="space-y-2 text-sm">
-              <li><a href="#" className="text-gray-400 hover:text-white transition">Privacy Policy</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white transition">Terms of Service</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-white transition">Cookie Policy</a></li>
-            </ul>
-          </div>
+          {COLUMNS.map(col => (
+            <div key={col.title}>
+              <h4 className="font-semibold text-white mb-4 text-sm tracking-wide">{col.title}</h4>
+              <ul className="space-y-2.5 text-sm">
+                {col.links.map(l => (
+                  <li key={l.label}>
+                    {l.route ? (
+                      <Link to={l.href} className="text-slate-400 hover:text-white transition">{l.label}</Link>
+                    ) : (
+                      <a href={l.href} className="text-slate-400 hover:text-white transition">{l.label}</a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
 
-        <div className="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center">
-          <p className="text-sm text-gray-400">
-            © 2026 GIS Optimal. All rights reserved. Built by GIS Masters.
+        <div className="border-t border-white/5 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+          <p className="text-sm text-slate-500">© 2026 Cartolith. Made in Australia 🇦🇺</p>
+          <p className="text-xs text-slate-600">
+            Data: ABS Census 2021 · QLD Transport & Main Roads · © OpenStreetMap contributors
           </p>
-          <div className="flex space-x-6 mt-4 md:mt-0">
-            <a href="#" className="text-gray-400 hover:text-white transition">Twitter</a>
-            <a href="#" className="text-gray-400 hover:text-white transition">LinkedIn</a>
-            <a href="#" className="text-gray-400 hover:text-white transition">GitHub</a>
-          </div>
         </div>
       </div>
     </footer>

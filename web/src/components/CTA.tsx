@@ -4,29 +4,27 @@ import { useNavigate } from 'react-router-dom'
 export default function CTA() {
   const navigate = useNavigate()
   return (
-    <section className="py-20 px-6 bg-gradient-to-r from-blue-600 to-blue-800">
-      <div className="max-w-4xl mx-auto text-center">
-        <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
-          Ready to Find Your Optimal Location?
+    <section className="py-24 px-6 bg-slate-950">
+      <div className="max-w-5xl mx-auto rounded-3xl border border-emerald-400/20 bg-gradient-to-br from-emerald-400/15 via-slate-900 to-cyan-500/10 p-12 md:p-20 text-center relative overflow-hidden">
+        {/* Soft glow */}
+        <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-48 bg-emerald-400/20 blur-3xl rounded-full pointer-events-none" />
+
+        <h2 className="relative text-4xl md:text-6xl font-bold text-white tracking-tight mb-6">
+          Your next site is
+          <br />
+          already on the map.
         </h2>
-        <p className="text-xl text-blue-100 mb-8 leading-relaxed">
-          Start with a free analysis today. No credit card required. Get instant insights into your potential fuel station locations.
+        <p className="relative text-lg md:text-xl text-slate-300 mb-10 max-w-xl mx-auto">
+          Search any Australian suburb and see the ranked shortlist free —
+          no credit card, no sales call.
         </p>
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <button
-            onClick={() => navigate('/analyze')}
-            className="px-8 py-4 bg-white text-blue-600 rounded-lg hover:bg-gray-100 transition font-bold flex items-center justify-center space-x-2"
-          >
-            <span>Start Free Analysis</span>
-            <ArrowRight size={20} />
-          </button>
-          <button className="px-8 py-4 border-2 border-white text-white rounded-lg hover:bg-white/10 transition font-bold">
-            Schedule Demo
-          </button>
-        </div>
-        <p className="text-blue-100 text-sm mt-6">
-          🚀 Join 500+ businesses making smarter location decisions
-        </p>
+        <button
+          onClick={() => navigate('/analyze')}
+          className="relative group inline-flex items-center gap-2.5 px-9 py-4 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-full font-bold text-lg transition shadow-xl shadow-emerald-500/30"
+        >
+          Start free analysis
+          <ArrowRight size={20} className="transition-transform group-hover:translate-x-1" />
+        </button>
       </div>
     </section>
   )

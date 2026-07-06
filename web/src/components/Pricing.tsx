@@ -1,138 +1,108 @@
 import { Check } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+
+const PLANS = [
+  {
+    name: 'Free analysis',
+    price: '$0',
+    per: '',
+    description: 'Score any suburb in seconds',
+    features: [
+      'Ranked site shortlist on the map',
+      'Composite scores for every site',
+      'Traffic, population & competition signals',
+      'Unlimited searches',
+    ],
+    cta: 'Start now',
+    highlighted: false,
+  },
+  {
+    name: 'Detailed report',
+    price: '$20',
+    per: '/report',
+    description: 'The full working, board-ready',
+    features: [
+      'Everything in Free, plus:',
+      'Full multi-criteria breakdown per site',
+      'Revenue potential estimates',
+      'Competitor map (500m radius)',
+      'Strategic recommendations',
+      'Downloadable PDF',
+    ],
+    cta: 'Get a report',
+    highlighted: true,
+  },
+  {
+    name: 'Enterprise',
+    price: 'Custom',
+    per: '',
+    description: 'Portfolios & bespoke criteria',
+    features: [
+      'Everything in Report, plus:',
+      'Multi-site portfolio comparison',
+      'Custom scoring criteria',
+      'Dedicated GIS analyst',
+      'White-label & presentation support',
+    ],
+    cta: 'Talk to us',
+    highlighted: false,
+  },
+]
 
 export default function Pricing() {
-  const plans = [
-    {
-      name: 'Free Analysis',
-      price: '$0',
-      description: 'Get started with basic insights',
-      features: [
-        'Basic location scoring',
-        'Demographics overview',
-        'Competition analysis',
-        'Export basic report',
-      ],
-      cta: 'Start Now',
-      highlighted: false,
-    },
-    {
-      name: 'Detailed Report',
-      price: '$20',
-      description: 'Complete location intelligence',
-      features: [
-        'Everything in Free, plus:',
-        'Multi-criteria analysis',
-        'Revenue potential estimates',
-        'Detailed recommendations',
-        'Strategic insights',
-        'Download PDF report',
-        'Email support',
-      ],
-      cta: 'Get Report',
-      highlighted: true,
-    },
-    {
-      name: 'Enterprise Consulting',
-      price: 'Custom',
-      description: 'For large-scale projects',
-      features: [
-        'Everything in Detailed Report, plus:',
-        'Custom analysis criteria',
-        'Multi-location portfolio analysis',
-        'Strategic consultation',
-        'Presentation support',
-        'Ongoing support',
-        'White-label options',
-      ],
-      cta: 'Contact Sales',
-      highlighted: false,
-    },
-  ]
-
+  const navigate = useNavigate()
   return (
-    <section id="pricing" className="py-20 px-6 bg-gray-50">
-      <div className="max-w-6xl mx-auto">
+    <section id="pricing" className="py-24 px-6 bg-slate-950">
+      <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-            Simple, Transparent Pricing
+          <p className="text-sm font-semibold text-emerald-400 tracking-widest uppercase mb-3">Pricing</p>
+          <h2 className="text-4xl md:text-5xl font-bold text-white tracking-tight mb-4">
+            A site decision for the price of lunch.
           </h2>
-          <p className="text-xl text-gray-600">
-            Start free. Scale as you grow.
-          </p>
+          <p className="text-lg text-slate-400">Start free. Pay only when you want the full working.</p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8">
-          {plans.map((plan, index) => (
+        <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto items-start">
+          {PLANS.map(plan => (
             <div
-              key={index}
-              className={`rounded-2xl p-8 transition ${
+              key={plan.name}
+              className={`rounded-2xl p-8 border transition ${
                 plan.highlighted
-                  ? 'bg-blue-600 text-white shadow-2xl scale-105'
-                  : 'bg-white border-2 border-gray-200 hover:border-gray-300'
+                  ? 'bg-gradient-to-b from-emerald-400/15 to-slate-900 border-emerald-400/40 shadow-2xl shadow-emerald-500/10 md:-mt-4 md:pb-12'
+                  : 'bg-slate-900/60 border-white/5 hover:border-white/15'
               }`}
             >
-              <h3 className={`text-2xl font-bold mb-2 ${plan.highlighted ? 'text-white' : 'text-gray-900'}`}>
-                {plan.name}
-              </h3>
-              <p className={plan.highlighted ? 'text-blue-100' : 'text-gray-600'}>
-                {plan.description}
-              </p>
-
-              <div className="mt-6 mb-6">
-                <span className="text-4xl font-bold">{plan.price}</span>
-                {plan.price !== 'Custom' && <span className={plan.highlighted ? 'text-blue-100' : 'text-gray-600'}>/report</span>}
+              {plan.highlighted && (
+                <span className="inline-block mb-4 px-3 py-1 rounded-full bg-emerald-400 text-slate-950 text-xs font-bold uppercase tracking-wide">
+                  Most popular
+                </span>
+              )}
+              <h3 className="text-lg font-bold text-white">{plan.name}</h3>
+              <p className="text-sm text-slate-400 mb-6">{plan.description}</p>
+              <div className="mb-7">
+                <span className="text-5xl font-bold text-white tracking-tight">{plan.price}</span>
+                {plan.per && <span className="text-slate-400 ml-1">{plan.per}</span>}
               </div>
-
               <button
-                className={`w-full py-3 rounded-lg font-medium transition mb-8 ${
+                onClick={() => navigate(plan.name === 'Enterprise' ? '/contact' : '/analyze')}
+                className={`w-full py-3 rounded-full font-semibold transition mb-8 ${
                   plan.highlighted
-                    ? 'bg-white text-blue-600 hover:bg-gray-100'
-                    : 'bg-blue-600 text-white hover:bg-blue-700'
+                    ? 'bg-emerald-400 hover:bg-emerald-300 text-slate-950'
+                    : 'bg-white/10 hover:bg-white/15 text-white'
                 }`}
               >
                 {plan.cta}
               </button>
-
-              <div className="space-y-4">
-                {plan.features.map((feature, i) => (
-                  <div key={i} className="flex items-start space-x-3">
-                    <Check size={20} className={plan.highlighted ? 'text-green-200 flex-shrink-0' : 'text-green-500 flex-shrink-0'} />
-                    <span className={plan.highlighted ? 'text-blue-50' : 'text-gray-700'}>{feature}</span>
-                  </div>
+              <ul className="space-y-3.5">
+                {plan.features.map(f => (
+                  <li key={f} className="flex items-start gap-3 text-[15px]">
+                    <Check size={17} className="text-emerald-400 shrink-0 mt-0.5" />
+                    <span className="text-slate-300">{f}</span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           ))}
-        </div>
-
-        {/* FAQ */}
-        <div className="mt-20">
-          <h3 className="text-2xl font-bold text-gray-900 text-center mb-12">Common Questions</h3>
-          <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-            {[
-              {
-                q: 'How long does analysis take?',
-                a: 'Most analyses complete within 5-15 minutes. Complex multi-location portfolios may take longer.',
-              },
-              {
-                q: 'Can I analyze multiple locations?',
-                a: 'Yes! Our enterprise plan supports portfolio analysis for multiple potential sites.',
-              },
-              {
-                q: 'Is the data accurate?',
-                a: 'We use verified GIS data, census data, and real-world metrics. Our accuracy rate is 95%+.',
-              },
-              {
-                q: 'What if I need custom analysis?',
-                a: 'Contact our team for consulting. We tailor analysis to your specific criteria and needs.',
-              },
-            ].map((faq, i) => (
-              <div key={i} className="p-6 bg-white rounded-lg border border-gray-200">
-                <h4 className="font-bold text-gray-900 mb-2">{faq.q}</h4>
-                <p className="text-gray-600">{faq.a}</p>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
     </section>

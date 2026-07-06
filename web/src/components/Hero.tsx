@@ -1,91 +1,70 @@
-import { ArrowRight, MapPin } from 'lucide-react'
+import { ArrowRight, Database } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import HeroMap from './HeroMap'
 
 export default function Hero() {
   const navigate = useNavigate()
   return (
-    <div className="w-full pt-32 pb-20 px-6 bg-gradient-to-br from-blue-50 via-white to-blue-50">
-      <div className="max-w-6xl mx-auto">
-        <div className="grid md:grid-cols-2 gap-12 items-center">
-          {/* Left Column */}
-          <div>
-            <div className="inline-flex items-center space-x-2 mb-6 px-4 py-2 bg-blue-100 rounded-full">
-              <MapPin size={16} className="text-blue-600" />
-              <span className="text-sm font-medium text-blue-600">Fuel Location Intelligence</span>
-            </div>
+    <header className="relative min-h-screen flex items-center overflow-hidden bg-slate-950">
+      <HeroMap />
 
-            <h1 className="text-5xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-              Find Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-blue-800">Optimal Location</span>
-            </h1>
-
-            <p className="text-xl text-gray-600 mb-8 leading-relaxed">
-              Data-driven geographic analysis for fuel stations. Identify high-potential locations using advanced multi-criteria analysis and GIS intelligence.
-            </p>
-
-            <div className="flex flex-col sm:flex-row gap-4">
-              <button
-                onClick={() => navigate('/analyze')}
-                className="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium flex items-center justify-center space-x-2"
-              >
-                <span>Start Free Analysis</span>
-                <ArrowRight size={18} />
-              </button>
-              <button className="px-8 py-3 border-2 border-gray-300 text-gray-900 rounded-lg hover:border-gray-400 transition font-medium">
-                Learn More
-              </button>
-            </div>
-
-            {/* Stats */}
-            <div className="grid grid-cols-3 gap-6 mt-16 pt-8 border-t border-gray-200">
-              <div>
-                <p className="text-3xl font-bold text-gray-900">500+</p>
-                <p className="text-sm text-gray-600 mt-1">Locations Analyzed</p>
-              </div>
-              <div>
-                <p className="text-3xl font-bold text-gray-900">95%</p>
-                <p className="text-sm text-gray-600 mt-1">Accuracy Rate</p>
-              </div>
-              <div>
-                <p className="text-3xl font-bold text-gray-900">$2.5M</p>
-                <p className="text-sm text-gray-600 mt-1">Revenue Identified</p>
-              </div>
-            </div>
+      <div className="relative max-w-7xl mx-auto px-6 pt-28 pb-20 w-full">
+        <div className="max-w-3xl">
+          <div className="inline-flex items-center gap-2 mb-8 px-4 py-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-sm font-medium text-emerald-300">
+              Fuel site intelligence · Built for Australia
+            </span>
           </div>
 
-          {/* Right Column - Visual */}
-          <div className="relative hidden md:block">
-            <div className="absolute inset-0 bg-gradient-to-r from-blue-400/20 to-blue-600/20 rounded-2xl blur-3xl"></div>
-            <div className="relative bg-white rounded-2xl p-8 border border-gray-100 shadow-2xl">
-              <div className="space-y-4">
-                <div className="h-3 bg-gradient-to-r from-blue-600 to-blue-400 rounded-full w-full"></div>
-                <div className="space-y-2">
-                  <div className="h-2 bg-gray-200 rounded w-5/6"></div>
-                  <div className="h-2 bg-gray-200 rounded w-4/6"></div>
-                  <div className="h-2 bg-gray-200 rounded w-full"></div>
-                </div>
-              </div>
-              <div className="mt-8 grid grid-cols-2 gap-4">
-                <div className="p-4 bg-blue-50 rounded-lg">
-                  <p className="text-xs text-gray-600">Demographics</p>
-                  <p className="text-lg font-bold text-gray-900 mt-2">89%</p>
-                </div>
-                <div className="p-4 bg-blue-50 rounded-lg">
-                  <p className="text-xs text-gray-600">Traffic Flow</p>
-                  <p className="text-lg font-bold text-gray-900 mt-2">High</p>
-                </div>
-                <div className="p-4 bg-blue-50 rounded-lg">
-                  <p className="text-xs text-gray-600">Competition</p>
-                  <p className="text-lg font-bold text-gray-900 mt-2">Low</p>
-                </div>
-                <div className="p-4 bg-blue-50 rounded-lg">
-                  <p className="text-xs text-gray-600">Accessibility</p>
-                  <p className="text-lg font-bold text-gray-900 mt-2">Excellent</p>
-                </div>
-              </div>
-            </div>
+          <h1 className="text-5xl md:text-7xl font-bold text-white tracking-tight leading-[1.05] mb-6">
+            Know where to build
+            <br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 to-cyan-400">
+              before you buy the land.
+            </span>
+          </h1>
+
+          <p className="text-lg md:text-xl text-slate-300 leading-relaxed mb-10 max-w-2xl">
+            Cartolith scores every candidate fuel site in any Australian suburb —
+            traffic volume, demographics, competition and access — in seconds,
+            not months of consulting.
+          </p>
+
+          <div className="flex flex-col sm:flex-row gap-4">
+            <button
+              onClick={() => navigate('/analyze')}
+              className="group flex items-center justify-center gap-2.5 px-8 py-4 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-full font-bold text-lg transition shadow-xl shadow-emerald-500/30"
+            >
+              Start free analysis
+              <ArrowRight size={20} className="transition-transform group-hover:translate-x-1" />
+            </button>
+            <a
+              href="#data"
+              className="flex items-center justify-center gap-2.5 px-8 py-4 rounded-full font-semibold text-lg text-white border border-white/15 hover:border-white/35 hover:bg-white/5 transition"
+            >
+              <Database size={18} className="text-emerald-400" />
+              See the data behind it
+            </a>
+          </div>
+
+          <div className="mt-14 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-slate-400">
+            <span>No credit card</span>
+            <span className="hidden sm:block w-px h-4 bg-white/15" />
+            <span>ABS Census 2021</span>
+            <span className="hidden sm:block w-px h-4 bg-white/15" />
+            <span>State traffic counts (AADT)</span>
+            <span className="hidden sm:block w-px h-4 bg-white/15" />
+            <span>Results in under a minute</span>
           </div>
         </div>
       </div>
-    </div>
+
+      {/* Live-map hint, bottom right */}
+      <div className="absolute bottom-6 right-6 hidden lg:flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-900/80 backdrop-blur border border-white/10 text-xs text-slate-300">
+        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+        Live scoring — Brisbane, QLD
+      </div>
+    </header>
   )
 }

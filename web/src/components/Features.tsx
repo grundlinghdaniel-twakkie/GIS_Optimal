@@ -1,82 +1,104 @@
-import { TrendingUp, BarChart3, Zap, Globe, Shield, CheckCircle } from 'lucide-react'
+import { Car, Users, Swords, CornerUpRight, TrendingUp, FileText, Search, Cpu, FileDown } from 'lucide-react'
+
+const FEATURES = [
+  {
+    icon: Car,
+    title: 'Traffic volume (AADT)',
+    description: 'Annual average daily traffic from state government counters — the #1 predictor of fuel volume.',
+  },
+  {
+    icon: Users,
+    title: 'Demographics that matter',
+    description: 'Resident population, income and vehicle ownership within 1km, straight from ABS Census 2021.',
+  },
+  {
+    icon: Swords,
+    title: 'Competition density',
+    description: 'Every existing fuel station within 500m mapped and weighed against your candidate site.',
+  },
+  {
+    icon: CornerUpRight,
+    title: 'Access & turn-in',
+    description: 'Corner positions, arterial frontage and ease of entry — the details that make or break a servo.',
+  },
+  {
+    icon: TrendingUp,
+    title: 'Revenue potential',
+    description: 'Volume estimates from comparable-site modelling, so you can rank sites in dollars, not vibes.',
+  },
+  {
+    icon: FileText,
+    title: 'Board-ready reports',
+    description: 'A $20 PDF you can put in front of stakeholders — not a $50k consulting engagement.',
+  },
+]
+
+const STEPS = [
+  {
+    icon: Search,
+    num: '01',
+    title: 'Search any suburb',
+    desc: 'Type a suburb anywhere in Australia. We pull every viable candidate site in the area.',
+  },
+  {
+    icon: Cpu,
+    num: '02',
+    title: 'We score every site',
+    desc: 'Multi-criteria analysis across traffic, demographics, competition and access — weighted for fuel.',
+  },
+  {
+    icon: FileDown,
+    num: '03',
+    title: 'Act on the answer',
+    desc: 'Ranked shortlist free, on screen. Full breakdown, revenue estimates and PDF for $20.',
+  },
+]
 
 export default function Features() {
-  const features = [
-    {
-      icon: Globe,
-      title: 'Multi-Criteria Analysis',
-      description: 'Evaluate demographics, traffic patterns, competition, accessibility, and more in one analysis.',
-    },
-    {
-      icon: BarChart3,
-      title: 'Data-Driven Insights',
-      description: 'Leverage real-world geographic data and GIS intelligence for accurate recommendations.',
-    },
-    {
-      icon: TrendingUp,
-      title: 'Revenue Prediction',
-      description: 'Estimate potential revenue based on location factors and comparable fuel station data.',
-    },
-    {
-      icon: Zap,
-      title: 'Instant Reports',
-      description: 'Get comprehensive analysis reports within minutes, not weeks.',
-    },
-    {
-      icon: Shield,
-      title: 'Expert Insights',
-      description: 'Built by GIS Masters with decades of location intelligence expertise.',
-    },
-    {
-      icon: CheckCircle,
-      title: 'Actionable Recommendations',
-      description: 'Clear, strategic recommendations you can present to stakeholders.',
-    },
-  ]
-
   return (
-    <section id="features" className="py-20 px-6 bg-white">
-      <div className="max-w-6xl mx-auto">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-            Intelligent Location Analysis
+    <section id="product" className="py-24 px-6 bg-slate-950">
+      <div className="max-w-7xl mx-auto">
+        {/* How it works */}
+        <div className="mb-28">
+          <p className="text-sm font-semibold text-emerald-400 tracking-widest uppercase mb-3">How it works</p>
+          <h2 className="text-4xl md:text-5xl font-bold text-white tracking-tight mb-16 max-w-2xl">
+            From suburb name to site shortlist in under a minute.
           </h2>
-          <p className="text-xl text-gray-600">
-            Everything you need to make data-driven location decisions
-          </p>
-        </div>
-
-        <div className="grid md:grid-cols-3 gap-8">
-          {features.map((feature, index) => {
-            const Icon = feature.icon
-            return (
-              <div key={index} className="p-8 rounded-xl border border-gray-200 hover:border-blue-300 transition hover:shadow-lg">
-                <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
-                  <Icon size={24} className="text-blue-600" />
+          <div className="grid md:grid-cols-3 gap-6">
+            {STEPS.map(step => (
+              <div key={step.num} className="relative p-8 rounded-2xl bg-slate-900/60 border border-white/5">
+                <span className="absolute top-6 right-7 text-5xl font-bold text-white/5">{step.num}</span>
+                <div className="w-11 h-11 rounded-xl bg-emerald-400/10 border border-emerald-400/20 flex items-center justify-center mb-5">
+                  <step.icon size={20} className="text-emerald-400" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">{feature.title}</h3>
-                <p className="text-gray-600">{feature.description}</p>
+                <h3 className="text-lg font-bold text-white mb-2">{step.title}</h3>
+                <p className="text-slate-400 leading-relaxed text-[15px]">{step.desc}</p>
               </div>
-            )
-          })}
+            ))}
+          </div>
         </div>
 
-        {/* How It Works */}
-        <div className="mt-20 bg-gray-50 rounded-2xl p-12">
-          <h3 className="text-3xl font-bold text-gray-900 mb-12 text-center">How It Works</h3>
-          <div className="grid md:grid-cols-4 gap-6">
-            {[
-              { num: 1, title: 'Submit Location', desc: 'Provide the address or area for analysis' },
-              { num: 2, title: 'Data Collection', desc: 'We gather geographic and demographic data' },
-              { num: 3, title: 'Analysis', desc: 'Apply multi-criteria algorithm' },
-              { num: 4, title: 'Report', desc: 'Receive detailed recommendations' },
-            ].map((step) => (
-              <div key={step.num} className="text-center">
-                <div className="w-12 h-12 bg-blue-600 text-white rounded-full flex items-center justify-center mx-auto mb-4 font-bold">
-                  {step.num}
+        {/* Feature grid */}
+        <div>
+          <p className="text-sm font-semibold text-emerald-400 tracking-widest uppercase mb-3">Why sites win</p>
+          <h2 className="text-4xl md:text-5xl font-bold text-white tracking-tight mb-4 max-w-2xl">
+            Every factor that makes a fuel site work.
+          </h2>
+          <p className="text-lg text-slate-400 mb-16 max-w-2xl">
+            Generic location tools average across every industry. Cartolith weights
+            each criterion the way fuel retail actually behaves.
+          </p>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {FEATURES.map(f => (
+              <div
+                key={f.title}
+                className="group p-7 rounded-2xl bg-slate-900/60 border border-white/5 hover:border-emerald-400/30 hover:bg-slate-900 transition"
+              >
+                <div className="w-11 h-11 rounded-xl bg-white/5 flex items-center justify-center mb-5 group-hover:bg-emerald-400/10 transition">
+                  <f.icon size={20} className="text-emerald-400" />
                 </div>
-                <h4 className="font-bold text-gray-900 mb-2">{step.title}</h4>
-                <p className="text-sm text-gray-600">{step.desc}</p>
+                <h3 className="text-lg font-bold text-white mb-2">{f.title}</h3>
+                <p className="text-slate-400 leading-relaxed text-[15px]">{f.description}</p>
               </div>
             ))}
           </div>
