@@ -3,7 +3,14 @@ import { SendEmailParams } from "../clients/email/types";
 import config from "../config";
 
 export class EmailService {
-  private emailClient = createEmailClient();
+  // Lazy: creating the client validates env config, which must not run at
+  // module load — the API serves tiles/scoring fine without email set up.
+  private _emailClient?: ReturnType<typeof createEmailClient>;
+
+  private get emailClient() {
+    this._emailClient ??= createEmailClient();
+    return this._emailClient;
+  }
 
   async sendTestEmail(): Promise<string> {
     return this.emailClient.send({

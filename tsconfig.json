@@ -27,7 +27,6 @@
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
     "declarationMap": true,
-    "baseUrl": ".",
     "outDir": "dist",
   },
   "exclude": [
