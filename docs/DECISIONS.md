@@ -186,3 +186,31 @@ is the seed of this registry.
 
 **Why:** "Fuel is just the start" (owner). Verticals as data keeps the moat
 scalable and lets us sell new verticals without destabilising fuel.
+
+## D-011 — Hero vertical: QSR & takeaway; fuel goes enterprise *(2026-07-07, owner-approved)*
+
+**Choice:** The self-serve product leads with **QSR & takeaway** (drive-through
+and roadside food) — default in the business dropdown, the landing narrative,
+and the first tuned scoring model. **Café** and **Restaurant** stay in the
+dropdown with honestly-tuned weights. **Fuel** remains first-class and becomes
+the *enterprise/consulting* flagship. Platform stays generic per D-010.
+
+**Why:** Optimality = (market size) × (how well OUR data predicts the
+vertical). Australia has ~55,700 cafés/restaurants (FY2024, from ~41,570 in
+2017) — thousands of SMB/franchisee site decisions a year matching a
+$20-report price point. But cafés cluster in CBDs where *foot* traffic rules,
+and we have no foot-traffic panel — our model would be weakest exactly where
+that demand concentrates. QSR/takeaway is the eatery segment where **vehicle
+traffic (AADT — our strongest open dataset) is genuinely predictive**
+(drive-through capture), backed by resident density and competitor counts we
+also have. Fuel has perfect data fit but ~7,000 stations and a handful of
+corporate buyers — a consulting upsell, not a funnel. Placer.ai's own demo
+profile is QSR/retail; leading with QSR maximises the "Placer for Australia"
+recognition.
+
+**Consequences:** business-vertical config becomes `qsr` (default) / `cafe` /
+`restaurant` / `fuel`, each with its own weights; OSM competitor ETL ingests
+`amenity=fast_food|cafe|restaurant|fuel`; landing copy genericises to "your
+next site" with QSR-first examples and fuel as the enterprise proof point;
+childcare and gyms noted as future census-friendly verticals (config-only
+additions).
