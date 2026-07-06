@@ -1,42 +1,32 @@
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, MapPin, Fuel, ChevronDown, Search, Download, Lock, Loader } from 'lucide-react'
-import MapWidget, { type ScoredLocation } from '../components/MapWidget'
+import { ArrowLeft, ChevronDown, Download, Lock, Loader2, Check } from 'lucide-react'
+import MapWidget from '../components/MapWidget'
+import SuburbSearch from '../components/SuburbSearch'
+import { Logo } from '../components/Navigation'
+import { analyzeArea } from '../lib/scoring'
+import type { PlaceResult } from '../lib/geocode'
+import {
+  BUSINESS_OPTIONS,
+  scoreColor,
+  type AnalysisResult,
+  type BusinessType,
+  type ScoredSite,
+} from '../lib/sites'
 
-// --- Types ---
-type BusinessType = 'fuel' | 'bakery' | 'cafe'
+const DEFAULT_AREA: PlaceResult = { label: 'Brisbane', region: 'QLD', lat: -27.4698, lng: 153.0251 }
 
-const BUSINESS_OPTIONS: { value: BusinessType; label: string; icon: string; description: string }[] = [
-  { value: 'fuel', label: 'Fuel Station', icon: '⛽', description: 'Petrol/diesel station with convenience store' },
-  { value: 'bakery', label: 'Bakery', icon: '🥐', description: 'Artisan or franchise bakery' },
-  { value: 'cafe', label: 'Café', icon: '☕', description: 'Coffee shop or cafe' },
-]
-
-// --- Mock scored locations (Brisbane) — will be replaced by /api/listings ---
-const MOCK_LOCATIONS: ScoredLocation[] = [
-  { id: '1', lng: 153.0251, lat: -27.4698, name: 'Fortitude Valley', score: 87, traffic: 'High', population: 12400, competition: 'Medium' },
-  { id: '2', lng: 153.0100, lat: -27.4620, name: 'Spring Hill', score: 74, traffic: 'High', population: 8900, competition: 'Low' },
-  { id: '3', lng: 153.0400, lat: -27.4800, name: 'East Brisbane', score: 62, traffic: 'Medium', population: 6200, competition: 'Low' },
-  { id: '4', lng: 152.9900, lat: -27.4900, name: 'Toowong', score: 55, traffic: 'Medium', population: 9100, competition: 'High' },
-  { id: '5', lng: 153.0650, lat: -27.4500, name: 'Clayfield', score: 43, traffic: 'Low', population: 4300, competition: 'High' },
-  { id: '6', lng: 153.0050, lat: -27.5100, name: 'Woolloongabba', score: 91, traffic: 'High', population: 14200, competition: 'Low' },
-]
-
-function CriteriaBar({ label, value, max = 100 }: { label: string; value: number; max?: number }) {
-  const pct = Math.round((value / max) * 100)
+function CriteriaBar({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <div className="flex justify-between text-xs text-gray-400 mb-1">
-        <span>{label}</span>
-        <span className="font-medium text-white">{pct}%</span>
+      <div className="flex justify-between text-xs mb-1.5">
+        <span className="text-slate-400">{label}</span>
+        <span className="font-semibold text-white">{value}</span>
       </div>
-      <div className="h-1.5 bg-gray-700 rounded-full overflow-hidden">
+      <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-500"
-          style={{
-            width: `${pct}%`,
-            backgroundColor: pct >= 70 ? '#22c55e' : pct >= 40 ? '#f59e0b' : '#ef4444',
-          }}
+          style={{ width: `${value}%`, backgroundColor: scoreColor(value) }}
         />
       </div>
     </div>
@@ -47,292 +37,274 @@ export default function AnalyzePage() {
   const navigate = useNavigate()
   const [businessType, setBusinessType] = useState<BusinessType>('fuel')
   const [dropdownOpen, setDropdownOpen] = useState(false)
-  const [suburb, setSuburb] = useState('')
+  const [area, setArea] = useState<PlaceResult>(DEFAULT_AREA)
   const [isAnalysing, setIsAnalysing] = useState(false)
-  const [hasResults, setHasResults] = useState(true) // start with mock data visible
-  const [selectedId, setSelectedId] = useState<string | null>('6')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [showPaywall, setShowPaywall] = useState(false)
 
-  const selectedBusiness = BUSINESS_OPTIONS.find(b => b.value === businessType)!
-  const selectedLocation = MOCK_LOCATIONS.find(l => l.id === selectedId)
-  const topLocations = [...MOCK_LOCATIONS].sort((a, b) => b.score - a.score)
+  // Client-side mock engine for now — becomes a fetch to /api/sites in
+  // Milestone 2 (docs/SPEC.md) with zero UI changes.
+  const [analysis, setAnalysis] = useState<AnalysisResult>(() =>
+    analyzeArea(DEFAULT_AREA.lat, DEFAULT_AREA.lng, 'fuel', DEFAULT_AREA.label),
+  )
 
-  const handleAnalyze = () => {
+  const runAnalysis = useCallback((place: PlaceResult, business: BusinessType) => {
     setIsAnalysing(true)
-    setHasResults(false)
+    setSelectedId(null)
+    // Simulated compute beat so results visibly refresh
     setTimeout(() => {
+      setAnalysis(analyzeArea(place.lat, place.lng, business, place.label))
       setIsAnalysing(false)
-      setHasResults(true)
-      setSelectedId('6')
-    }, 2000)
+    }, 700)
+  }, [])
+
+  const handlePlaceSelect = (place: PlaceResult) => {
+    setArea(place)
+    runAnalysis(place, businessType)
   }
 
-  const handleDownloadReport = () => {
-    setShowPaywall(true)
+  const handleBusinessChange = (b: BusinessType) => {
+    setBusinessType(b)
+    setDropdownOpen(false)
+    runAnalysis(area, b)
   }
+
+  const selectedBusiness = BUSINESS_OPTIONS.find(b => b.value === businessType)!
+  const sites = analysis.sites
+  const selectedSite: ScoredSite | undefined = useMemo(
+    () => sites.find(s => s.id === selectedId),
+    [sites, selectedId],
+  )
+  const areaLabel = `${analysis.area.label}${area.region ? `, ${area.region}` : ''}`
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white flex flex-col">
-      {/* Top Bar */}
-      <header className="flex items-center justify-between px-6 py-4 border-b border-gray-800 bg-gray-900 flex-shrink-0">
-        <div className="flex items-center space-x-4">
+    <div className="h-screen bg-slate-950 text-white overflow-hidden relative">
+      {/* Full-bleed map */}
+      <div className="absolute inset-0">
+        <MapWidget
+          sites={isAnalysing ? [] : sites}
+          selectedId={selectedId}
+          onSelectSite={setSelectedId}
+          center={{ lat: analysis.area.lat, lng: analysis.area.lng }}
+        />
+      </div>
+
+      {/* Top bar */}
+      <header className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-5 py-3 bg-slate-950/75 backdrop-blur-xl border-b border-white/5">
+        <div className="flex items-center gap-4">
           <button
             onClick={() => navigate('/')}
-            className="flex items-center space-x-2 text-gray-400 hover:text-white transition text-sm"
+            className="flex items-center gap-1.5 text-slate-400 hover:text-white transition text-sm"
           >
-            <ArrowLeft size={16} />
-            <span>Back</span>
+            <ArrowLeft size={15} />
+            Back
           </button>
-          <div className="w-px h-5 bg-gray-700" />
-          <div className="flex items-center space-x-2">
-            <div className="w-7 h-7 bg-gradient-to-br from-blue-500 to-blue-700 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-xs">GEO</span>
-            </div>
-            <span className="font-bold text-white">GIS Optimal</span>
-          </div>
+          <div className="w-px h-5 bg-white/10" />
+          <Logo size="sm" />
         </div>
-        <div className="flex items-center space-x-3">
-          <span className="text-xs text-gray-500">Free analysis</span>
-          <button
-            onClick={handleDownloadReport}
-            className="flex items-center space-x-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition"
-          >
-            <Download size={14} />
-            <span>Full Report — $20</span>
-          </button>
-        </div>
+        <button
+          onClick={() => setShowPaywall(true)}
+          className="flex items-center gap-2 px-4 py-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-full text-sm font-semibold transition"
+        >
+          <Download size={14} />
+          Full report — $20
+        </button>
       </header>
 
-      <div className="flex flex-1 overflow-hidden">
-        {/* Left Panel */}
-        <aside className="w-80 bg-gray-900 border-r border-gray-800 flex flex-col flex-shrink-0 overflow-y-auto">
-          {/* Controls */}
-          <div className="p-5 border-b border-gray-800">
-            <h2 className="text-sm font-bold text-gray-300 mb-4 uppercase tracking-wider">Location Analysis</h2>
-
-            {/* Business Type Dropdown */}
-            <div className="mb-4">
-              <label className="block text-xs text-gray-500 mb-2">Business Type</label>
-              <div className="relative">
-                <button
-                  onClick={() => setDropdownOpen(!dropdownOpen)}
-                  className="w-full flex items-center justify-between px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg hover:border-blue-500 transition text-sm"
-                >
-                  <span className="flex items-center space-x-2">
-                    <span>{selectedBusiness.icon}</span>
-                    <span>{selectedBusiness.label}</span>
-                  </span>
-                  <ChevronDown size={16} className={`text-gray-400 transition-transform ${dropdownOpen ? 'rotate-180' : ''}`} />
-                </button>
-                {dropdownOpen && (
-                  <div className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-gray-700 rounded-lg overflow-hidden z-10 shadow-xl">
-                    {BUSINESS_OPTIONS.map(opt => (
-                      <button
-                        key={opt.value}
-                        onClick={() => { setBusinessType(opt.value); setDropdownOpen(false) }}
-                        className={`w-full px-4 py-3 text-left hover:bg-gray-700 transition text-sm flex items-start space-x-3 ${businessType === opt.value ? 'bg-gray-700' : ''}`}
-                      >
-                        <span className="text-lg">{opt.icon}</span>
-                        <div>
-                          <p className="font-medium">{opt.label}</p>
-                          <p className="text-xs text-gray-500">{opt.description}</p>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Suburb Search */}
-            <div className="mb-4">
-              <label className="block text-xs text-gray-500 mb-2">Search Area</label>
-              <div className="relative">
-                <MapPin size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                <input
-                  type="text"
-                  placeholder="e.g. Brisbane, QLD"
-                  value={suburb}
-                  onChange={e => setSuburb(e.target.value)}
-                  className="w-full pl-8 pr-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-sm placeholder-gray-600 focus:outline-none focus:border-blue-500 transition"
-                />
-              </div>
-            </div>
-
-            {/* Analyze Button */}
+      {/* Left workspace panel */}
+      <aside className="absolute top-[68px] left-4 bottom-4 z-10 w-[360px] max-w-[calc(100vw-2rem)] flex flex-col rounded-2xl bg-slate-950/85 backdrop-blur-xl border border-white/10 shadow-2xl overflow-hidden">
+        <div className="p-5 border-b border-white/5">
+          {/* Business type */}
+          <label className="block text-xs text-slate-500 mb-1.5">Business type</label>
+          <div className="relative mb-4">
             <button
-              onClick={handleAnalyze}
-              disabled={isAnalysing}
-              className="w-full py-3 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 rounded-lg text-sm font-bold transition flex items-center justify-center space-x-2"
+              onClick={() => setDropdownOpen(!dropdownOpen)}
+              className="w-full flex items-center justify-between px-4 py-3 bg-slate-800/80 border border-white/10 rounded-xl hover:border-emerald-400/50 transition text-sm"
             >
-              {isAnalysing ? (
-                <>
-                  <Loader size={16} className="animate-spin" />
-                  <span>Analysing...</span>
-                </>
-              ) : (
-                <>
-                  <Search size={16} />
-                  <span>Analyse Location</span>
-                </>
-              )}
+              <span className="flex items-center gap-2.5">
+                <span>{selectedBusiness.icon}</span>
+                <span className="font-medium">{selectedBusiness.label}</span>
+              </span>
+              <ChevronDown
+                size={16}
+                className={`text-slate-400 transition-transform ${dropdownOpen ? 'rotate-180' : ''}`}
+              />
             </button>
+            {dropdownOpen && (
+              <div className="absolute top-full left-0 right-0 mt-2 bg-slate-900 border border-white/10 rounded-xl overflow-hidden z-30 shadow-2xl">
+                {BUSINESS_OPTIONS.map(opt => (
+                  <button
+                    key={opt.value}
+                    onClick={() => handleBusinessChange(opt.value)}
+                    className={`w-full px-4 py-3 text-left hover:bg-white/5 transition text-sm flex items-start gap-3 ${
+                      businessType === opt.value ? 'bg-emerald-400/10' : ''
+                    }`}
+                  >
+                    <span className="text-lg">{opt.icon}</span>
+                    <span>
+                      <span className="font-medium flex items-center gap-2">
+                        {opt.label}
+                        {businessType === opt.value && <Check size={13} className="text-emerald-400" />}
+                      </span>
+                      <span className="text-xs text-slate-500">{opt.description}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Results List */}
-          {hasResults && (
-            <div className="p-5 flex-1">
-              <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">
-                Top Locations — {selectedBusiness.label}
-              </h3>
+          {/* Suburb search */}
+          <label className="block text-xs text-slate-500 mb-1.5">Search area — anywhere in Australia</label>
+          <SuburbSearch onSelect={handlePlaceSelect} />
+        </div>
+
+        {/* Results */}
+        <div className="flex-1 overflow-y-auto dark-scroll p-5">
+          {isAnalysing ? (
+            <div className="flex flex-col items-center justify-center h-full text-center gap-3">
+              <Loader2 size={30} className="animate-spin text-emerald-400" />
+              <p className="text-sm text-slate-300 font-medium">Scoring candidate sites…</p>
+              <p className="text-xs text-slate-500">Traffic · demographics · competition · access</p>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-baseline justify-between mb-3">
+                <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                  {sites.length} sites — {areaLabel}
+                </h3>
+              </div>
               <div className="space-y-2">
-                {topLocations.map((loc, i) => (
+                {sites.map((site, i) => (
                   <button
-                    key={loc.id}
-                    onClick={() => setSelectedId(loc.id)}
-                    className={`w-full p-3 rounded-lg text-left transition border ${
-                      selectedId === loc.id
-                        ? 'bg-blue-600/20 border-blue-500'
-                        : 'bg-gray-800 border-gray-700 hover:border-gray-600'
+                    key={site.id}
+                    onClick={() => setSelectedId(site.id)}
+                    className={`w-full p-3.5 rounded-xl text-left transition border ${
+                      selectedId === site.id
+                        ? 'bg-emerald-400/10 border-emerald-400/50'
+                        : 'bg-slate-900/70 border-white/5 hover:border-white/20'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <div className="flex items-center space-x-2">
-                        <span className="text-xs text-gray-500">#{i + 1}</span>
-                        <span className="text-sm font-medium">{loc.name}</span>
-                      </div>
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span className="text-xs text-slate-500 shrink-0">#{i + 1}</span>
+                        <span className="text-sm font-medium truncate">{site.name}</span>
+                      </span>
                       <span
-                        className="text-xs font-bold px-2 py-0.5 rounded-full"
-                        style={{
-                          backgroundColor: loc.score >= 80 ? '#16a34a20' : loc.score >= 60 ? '#d9770620' : '#dc262620',
-                          color: loc.score >= 80 ? '#22c55e' : loc.score >= 60 ? '#f59e0b' : '#ef4444',
-                        }}
+                        className="text-xs font-bold px-2 py-0.5 rounded-full text-slate-950 shrink-0"
+                        style={{ backgroundColor: scoreColor(site.score) }}
                       >
-                        {loc.score}
+                        {site.score}
                       </span>
                     </div>
-                    <p className="text-xs text-gray-500">
-                      Traffic: {loc.traffic} · Competition: {loc.competition}
+                    <p className="text-xs text-slate-500">
+                      {site.detail.aadt.toLocaleString()} veh/day · {site.detail.competitorsWithin500m} competitors
                     </p>
                   </button>
                 ))}
               </div>
 
-              {/* Free tier notice */}
-              <div className="mt-4 p-3 bg-blue-600/10 border border-blue-600/30 rounded-lg">
-                <p className="text-xs text-blue-400 font-medium mb-1">Free Tier</p>
-                <p className="text-xs text-gray-400">You're seeing basic scores. Unlock detailed multi-criteria breakdown, revenue estimates and PDF report for $20.</p>
+              <div className="mt-4 p-4 bg-emerald-400/5 border border-emerald-400/20 rounded-xl">
+                <p className="text-xs text-emerald-300 font-semibold mb-1">Free analysis</p>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  You're seeing composite scores. The $20 report adds the full criteria
+                  breakdown, revenue estimates and a downloadable PDF.
+                </p>
                 <button
-                  onClick={handleDownloadReport}
-                  className="mt-2 text-xs text-blue-400 hover:text-blue-300 underline"
+                  onClick={() => setShowPaywall(true)}
+                  className="mt-2 text-xs text-emerald-400 hover:text-emerald-300 font-medium"
                 >
-                  Get full report →
+                  Get the full report →
                 </button>
               </div>
-            </div>
+            </>
           )}
-        </aside>
+        </div>
+      </aside>
 
-        {/* Map */}
-        <main className="flex-1 relative">
-          {hasResults ? (
-            <MapWidget
-              locations={MOCK_LOCATIONS}
-              selectedId={selectedId}
-              onSelectLocation={id => setSelectedId(id || null)}
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gray-900">
-              <div className="text-center">
-                <Loader size={40} className="animate-spin text-blue-500 mx-auto mb-4" />
-                <p className="text-gray-400 font-medium">Running multi-criteria analysis...</p>
-                <p className="text-gray-600 text-sm mt-1">Scoring demographics, traffic & competition</p>
-              </div>
+      {/* Site detail panel */}
+      {selectedSite && !isAnalysing && (
+        <div className="absolute top-[68px] right-4 z-10 w-72 rounded-2xl bg-slate-950/85 backdrop-blur-xl border border-white/10 p-5 shadow-2xl">
+          <div className="flex items-start justify-between mb-4">
+            <div>
+              <h3 className="font-bold text-white">{selectedSite.name}</h3>
+              <p className="text-xs text-slate-400">{areaLabel}</p>
             </div>
-          )}
+            <span className="text-3xl font-bold" style={{ color: scoreColor(selectedSite.score) }}>
+              {selectedSite.score}
+            </span>
+          </div>
 
-          {/* Detail panel for selected location */}
-          {selectedLocation && hasResults && (
-            <div className="absolute top-4 right-4 bg-gray-900/95 backdrop-blur border border-gray-700 rounded-xl p-5 w-72 shadow-2xl">
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <h3 className="font-bold text-white">{selectedLocation.name}</h3>
-                  <p className="text-xs text-gray-400">Brisbane, QLD</p>
-                </div>
-                <span
-                  className="text-2xl font-bold"
-                  style={{ color: selectedLocation.score >= 80 ? '#22c55e' : selectedLocation.score >= 60 ? '#f59e0b' : '#ef4444' }}
-                >
-                  {selectedLocation.score}
-                </span>
-              </div>
+          <div className="space-y-3.5 mb-5">
+            <CriteriaBar label="Traffic volume" value={selectedSite.criteria.traffic} />
+            <CriteriaBar label="Population density" value={selectedSite.criteria.population} />
+            <CriteriaBar label="Low competition" value={selectedSite.criteria.competition} />
+            <CriteriaBar label="Accessibility" value={selectedSite.criteria.accessibility} />
+          </div>
 
-              <div className="space-y-3 mb-4">
-                <CriteriaBar label="Traffic Volume" value={selectedLocation.traffic === 'High' ? 85 : selectedLocation.traffic === 'Medium' ? 55 : 25} />
-                <CriteriaBar label="Population Density" value={Math.round((selectedLocation.population / 15000) * 100)} />
-                <CriteriaBar label="Low Competition" value={selectedLocation.competition === 'Low' ? 90 : selectedLocation.competition === 'Medium' ? 55 : 20} />
-                <CriteriaBar label="Accessibility Score" value={72} />
-              </div>
-
-              {/* Locked premium criteria */}
-              <div className="space-y-2 relative">
-                <div className="blur-sm pointer-events-none space-y-3">
-                  <CriteriaBar label="Revenue Potential" value={78} />
-                  <CriteriaBar label="Growth Index" value={65} />
-                  <CriteriaBar label="Zoning Suitability" value={91} />
-                </div>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <Lock size={18} className="text-gray-400 mb-1" />
-                  <p className="text-xs text-gray-300 font-medium">Unlock full criteria</p>
-                  <button
-                    onClick={handleDownloadReport}
-                    className="mt-2 px-3 py-1 bg-blue-600 hover:bg-blue-500 rounded-md text-xs font-bold transition"
-                  >
-                    $20 Full Report
-                  </button>
-                </div>
-              </div>
+          {/* Locked premium criteria */}
+          <div className="relative">
+            <div className="blur-[5px] pointer-events-none space-y-3.5 select-none" aria-hidden="true">
+              <CriteriaBar label="Revenue potential" value={78} />
+              <CriteriaBar label="Growth index" value={65} />
+              <CriteriaBar label="Zoning suitability" value={91} />
             </div>
-          )}
-        </main>
-      </div>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <Lock size={17} className="text-slate-300 mb-1.5" />
+              <p className="text-xs text-slate-200 font-medium">Unlock full criteria</p>
+              <button
+                onClick={() => setShowPaywall(true)}
+                className="mt-2 px-3.5 py-1.5 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-full text-xs font-bold transition"
+              >
+                $20 full report
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
-      {/* Paywall Modal */}
+      {/* Paywall modal */}
       {showPaywall && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-gray-900 border border-gray-700 rounded-2xl p-8 max-w-md w-full shadow-2xl">
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-white/10 rounded-3xl p-8 max-w-md w-full shadow-2xl">
             <div className="text-center mb-6">
-              <div className="w-16 h-16 bg-blue-600/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Download size={28} className="text-blue-400" />
+              <div className="w-14 h-14 bg-emerald-400/10 border border-emerald-400/25 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <Download size={24} className="text-emerald-400" />
               </div>
-              <h2 className="text-2xl font-bold text-white mb-2">Full Location Report</h2>
-              <p className="text-gray-400">Get the complete multi-criteria analysis for <span className="text-white font-medium">{selectedLocation?.name || 'all locations'}</span></p>
+              <h2 className="text-2xl font-bold text-white mb-2">Full site report</h2>
+              <p className="text-slate-400 text-sm">
+                Complete multi-criteria analysis for{' '}
+                <span className="text-white font-medium">{selectedSite?.name ?? areaLabel}</span>
+              </p>
             </div>
 
-            <div className="bg-gray-800 rounded-xl p-4 mb-6 space-y-2 text-sm">
+            <ul className="bg-slate-950/70 rounded-2xl p-5 mb-6 space-y-2.5 text-sm">
               {[
-                '✅ Complete multi-criteria scoring breakdown',
-                '✅ Revenue potential estimates',
-                '✅ Zoning & accessibility analysis',
-                '✅ Growth index & market projections',
-                '✅ Competitor mapping (500m radius)',
-                '✅ Downloadable PDF report',
+                'Complete criteria breakdown per site',
+                'Revenue potential estimates',
+                'Zoning & accessibility analysis',
+                'Competitor mapping (500m radius)',
+                'Strategic recommendations',
+                'Downloadable PDF',
               ].map(item => (
-                <p key={item} className="text-gray-300">{item}</p>
+                <li key={item} className="flex items-start gap-2.5 text-slate-300">
+                  <Check size={15} className="text-emerald-400 shrink-0 mt-0.5" />
+                  {item}
+                </li>
               ))}
-            </div>
+            </ul>
 
             <div className="flex items-center justify-between mb-6">
-              <span className="text-gray-400">One-time payment</span>
+              <span className="text-slate-400 text-sm">One-time payment</span>
               <span className="text-3xl font-bold text-white">$20</span>
             </div>
 
-            <button className="w-full py-3 bg-blue-600 hover:bg-blue-500 rounded-xl font-bold text-white transition mb-3">
-              Purchase Report — $20
+            <button className="w-full py-3.5 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-full font-bold transition mb-2">
+              Purchase report — $20
             </button>
             <button
               onClick={() => setShowPaywall(false)}
-              className="w-full py-3 text-gray-500 hover:text-gray-300 text-sm transition"
+              className="w-full py-3 text-slate-500 hover:text-slate-300 text-sm transition"
             >
               Maybe later — stay on free tier
             </button>

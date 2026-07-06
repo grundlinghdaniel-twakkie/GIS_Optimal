@@ -67,7 +67,8 @@ export default function ContactPage() {
             Get in Touch
           </CardTitle>
           <CardDescription className="text-neutral-400">
-            Questions about our livestock? Drop us a message.
+            Enterprise analysis, portfolio reviews or anything else — we read
+            every message.
           </CardDescription>
         </CardHeader>
         <CardContent>
