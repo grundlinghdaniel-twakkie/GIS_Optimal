@@ -1,12 +1,14 @@
-# Spatial Cartolith
+# Cartolith
 
-GIS consultancy platform. First product: **best business real-estate locator** —
-score available commercial lease spots using traffic volumes, population /
-demographics, and nearby competition, on a map.
+**Fuel site selection intelligence for Australia.** Search any suburb, get a
+scored, ranked shortlist of candidate fuel sites — traffic volume (AADT),
+demographics (ABS Census), competition density and accessibility — on a live
+MapLibre map. Positioned as the Australia-first alternative to US enterprise
+tools like Placer.ai.
 
-> New to this repo? Read [docs/HANDOVER.md](docs/HANDOVER.md) first — it
-> explains the current state, how the pieces fit together, and what to build
-> next.
+> New to this repo? Read [docs/SPEC.md](docs/SPEC.md) — product spec and the
+> live build checklist — then [docs/HANDOVER.md](docs/HANDOVER.md) for
+> architecture history and gotchas.
 
 ## Stack
 
