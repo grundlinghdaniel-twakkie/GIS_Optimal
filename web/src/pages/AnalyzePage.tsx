@@ -4,6 +4,8 @@ import { ArrowLeft, ChevronDown, Download, Lock, Loader2, Check, Layers } from '
 import MapWidget, { type LayerToggles } from '../components/MapWidget'
 import SuburbSearch from '../components/SuburbSearch'
 import { Logo } from '../components/Navigation'
+import { FullReportModal, SpecialistModal, type ModalKind } from '../components/ReportModal'
+import { PRICES } from '../lib/constants'
 import { analyzeArea } from '../lib/scoring'
 import { fetchAnalysis, type DataState } from '../lib/provider'
 import type { PlaceResult } from '../lib/geocode'
@@ -60,7 +62,7 @@ export default function AnalyzePage() {
   const [area, setArea] = useState<PlaceResult>(DEFAULT_AREA)
   const [isAnalysing, setIsAnalysing] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [showPaywall, setShowPaywall] = useState(false)
+  const [modal, setModal] = useState<ModalKind>(null)
   const [dataState, setDataState] = useState<DataState>('sample')
   const [layers, setLayers] = useState<LayerToggles>({ population: true, competitors: true })
 
@@ -97,8 +99,14 @@ export default function AnalyzePage() {
   }
 
   const handleBusinessChange = (b: BusinessType) => {
-    setBusinessType(b)
+    const option = BUSINESS_OPTIONS.find(o => o.value === b)!
     setDropdownOpen(false)
+    // Specialist verticals (fuel/EV) are locked in the free tool (D-012)
+    if (option.premium) {
+      setModal('specialist')
+      return
+    }
+    setBusinessType(b)
     runAnalysis(area, b)
   }
 
@@ -140,11 +148,11 @@ export default function AnalyzePage() {
         <div className="flex items-center gap-3">
           <DataBadge state={dataState} />
           <button
-            onClick={() => setShowPaywall(true)}
+            onClick={() => setModal('report')}
             className="flex items-center gap-2 px-4 py-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-full text-sm font-semibold transition"
           >
             <Download size={14} />
-            Full report — $20
+            Full report — ${PRICES.report}
           </button>
         </div>
       </header>
@@ -174,20 +182,34 @@ export default function AnalyzePage() {
                   <button
                     key={opt.value}
                     onClick={() => handleBusinessChange(opt.value)}
-                    className={`w-full px-4 py-3 text-left hover:bg-white/5 transition text-sm flex items-start gap-3 ${
+                    className={`w-full px-4 py-3 text-left transition text-sm flex items-start gap-3 ${
                       businessType === opt.value ? 'bg-emerald-400/10' : ''
-                    }`}
+                    } ${opt.premium ? 'opacity-75 hover:opacity-100 hover:bg-amber-400/5' : 'hover:bg-white/5'}`}
                   >
-                    <span className="text-lg">{opt.icon}</span>
-                    <span>
-                      <span className="font-medium flex items-center gap-2">
+                    <span className={`text-lg ${opt.premium ? 'grayscale-[35%]' : ''}`}>{opt.icon}</span>
+                    <span className="flex-1 min-w-0">
+                      <span className={`font-medium flex items-center gap-2 ${opt.premium ? 'text-slate-300' : ''}`}>
                         {opt.label}
                         {businessType === opt.value && <Check size={13} className="text-emerald-400" />}
+                        {opt.premium && (
+                          <span className="ml-auto flex items-center gap-1.5 shrink-0">
+                            <Lock size={11} className="text-amber-300" />
+                            <span className="text-[10px] font-bold text-amber-300 bg-amber-400/10 border border-amber-400/25 rounded-full px-2 py-0.5">
+                              ${PRICES.specialist}
+                            </span>
+                          </span>
+                        )}
                       </span>
                       <span className="text-xs text-slate-500">{opt.description}</span>
                     </span>
                   </button>
                 ))}
+                <div className="px-4 py-2.5 bg-slate-950/60 border-t border-white/5">
+                  <p className="text-[11px] text-slate-500">
+                    <span className="text-amber-300">Fuel & EV</span> are our specialty —
+                    ${PRICES.specialist} full access, or consult with us for projects.
+                  </p>
+                </div>
               </div>
             )}
           </div>
@@ -196,8 +218,8 @@ export default function AnalyzePage() {
           <label className="block text-xs text-slate-500 mb-1.5">Search area — anywhere in Australia</label>
           <SuburbSearch onSelect={handlePlaceSelect} />
 
-          {/* Map layers */}
-          <div className="mt-4 flex items-center gap-2 text-xs">
+          {/* Map layers — free toggles + locked pro layers (D-012 showcase) */}
+          <div className="mt-4 flex items-center gap-2 text-xs flex-wrap">
             <Layers size={13} className="text-slate-500" />
             {(
               [
@@ -215,6 +237,17 @@ export default function AnalyzePage() {
                 }`}
               >
                 {l.label}
+              </button>
+            ))}
+            {['Traffic', 'Income'].map(label => (
+              <button
+                key={label}
+                onClick={() => setModal('report')}
+                title={`${label} layer is included in the full report`}
+                className="px-2.5 py-1 rounded-full border border-white/10 bg-slate-800/40 text-slate-500 hover:border-amber-300/40 hover:text-amber-300 transition flex items-center gap-1.5"
+              >
+                <Lock size={10} />
+                {label}
               </button>
             ))}
           </div>
@@ -268,11 +301,12 @@ export default function AnalyzePage() {
               <div className="mt-4 p-4 bg-emerald-400/5 border border-emerald-400/20 rounded-xl">
                 <p className="text-xs text-emerald-300 font-semibold mb-1">Free analysis</p>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  You're seeing composite scores. The $20 report adds the full criteria
-                  breakdown, revenue estimates and a downloadable PDF.
+                  You're seeing composite scores. The ${PRICES.report} report adds the full
+                  criteria breakdown, revenue estimates, traffic & income layers and a
+                  board-ready PDF.
                 </p>
                 <button
-                  onClick={() => setShowPaywall(true)}
+                  onClick={() => setModal('report')}
                   className="mt-2 text-xs text-emerald-400 hover:text-emerald-300 font-medium"
                 >
                   Get the full report →
@@ -308,70 +342,26 @@ export default function AnalyzePage() {
             <div className="blur-[5px] pointer-events-none space-y-3.5 select-none" aria-hidden="true">
               <CriteriaBar label="Revenue potential" value={78} />
               <CriteriaBar label="Growth index" value={65} />
-              <CriteriaBar label="Zoning suitability" value={91} />
+              <CriteriaBar label="Median income fit" value={82} />
             </div>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <Lock size={17} className="text-slate-300 mb-1.5" />
               <p className="text-xs text-slate-200 font-medium">Unlock full criteria</p>
               <button
-                onClick={() => setShowPaywall(true)}
+                onClick={() => setModal('report')}
                 className="mt-2 px-3.5 py-1.5 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-full text-xs font-bold transition"
               >
-                $20 full report
+                ${PRICES.report} full report
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Paywall modal */}
-      {showPaywall && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-white/10 rounded-3xl p-8 max-w-md w-full shadow-2xl">
-            <div className="text-center mb-6">
-              <div className="w-14 h-14 bg-emerald-400/10 border border-emerald-400/25 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <Download size={24} className="text-emerald-400" />
-              </div>
-              <h2 className="text-2xl font-bold text-white mb-2">Full site report</h2>
-              <p className="text-slate-400 text-sm">
-                Complete multi-criteria analysis for{' '}
-                <span className="text-white font-medium">{selectedSite?.name ?? areaLabel}</span>
-              </p>
-            </div>
-
-            <ul className="bg-slate-950/70 rounded-2xl p-5 mb-6 space-y-2.5 text-sm">
-              {[
-                'Complete criteria breakdown per site',
-                'Revenue potential estimates',
-                'Zoning & accessibility analysis',
-                'Competitor mapping (500m radius)',
-                'Strategic recommendations',
-                'Downloadable PDF',
-              ].map(item => (
-                <li key={item} className="flex items-start gap-2.5 text-slate-300">
-                  <Check size={15} className="text-emerald-400 shrink-0 mt-0.5" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-
-            <div className="flex items-center justify-between mb-6">
-              <span className="text-slate-400 text-sm">One-time payment</span>
-              <span className="text-3xl font-bold text-white">$20</span>
-            </div>
-
-            <button className="w-full py-3.5 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-full font-bold transition mb-2">
-              Purchase report — $20
-            </button>
-            <button
-              onClick={() => setShowPaywall(false)}
-              className="w-full py-3 text-slate-500 hover:text-slate-300 text-sm transition"
-            >
-              Maybe later — stay on free tier
-            </button>
-          </div>
-        </div>
+      {modal === 'report' && (
+        <FullReportModal areaLabel={areaLabel} siteName={selectedSite?.name} onClose={() => setModal(null)} />
       )}
+      {modal === 'specialist' && <SpecialistModal onClose={() => setModal(null)} />}
     </div>
   )
 }

@@ -67,6 +67,7 @@ POI_CATEGORIES = {
     "cafe": "cafe",
     "restaurant": "restaurant",
     "fuel": "fuel",
+    "charging_station": "charging_station",  # EV vertical (D-012)
 }
 
 # --- QLD Transport & Main Roads: road location & traffic (AADT) --------------

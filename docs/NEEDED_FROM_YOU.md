@@ -15,7 +15,7 @@ items are ordered by when they gate a milestone. Tick and note details inline.*
 - [ ] **Confirm AWS account** `447259991240` / `ap-southeast-2` is the deploy
       target, and that you're OK with a ~AU$5/mo idle budget. I'll add a
       billing alarm at deploy time — tell me the alert email.
-- [ ] **Stripe account** (when you want the $20 report live): needs your ABN
+- [ ] **Stripe account** (when you want the $39 report and $99 Fuel & EV tier live): needs your ABN
       and bank details at https://dashboard.stripe.com. I only ever need the
       restricted API keys + a Payment Link — never your login.
 

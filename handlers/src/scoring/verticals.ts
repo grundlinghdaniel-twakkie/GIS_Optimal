@@ -1,11 +1,11 @@
 /**
- * Business-vertical registry (DECISIONS.md D-010/D-011): adding a vertical is
- * data here. Weights drive real SQL scoring; the web app keeps an equivalent
- * table for its offline mock (web/src/lib/scoring.ts) — the contract between
- * them is the response shape, not the numbers.
+ * Business-vertical registry (DECISIONS.md D-010/D-011/D-012): adding a
+ * vertical is data here. Weights drive real SQL scoring; the web app keeps an
+ * equivalent table for its offline mock (web/src/lib/scoring.ts) — the
+ * contract between them is the response shape, not the numbers.
  */
 
-export type BusinessType = "qsr" | "cafe" | "restaurant" | "fuel";
+export type BusinessType = "takeaway" | "cafe" | "restaurant" | "fuel" | "ev";
 
 export interface CriteriaWeights {
   traffic: number;
@@ -15,13 +15,16 @@ export interface CriteriaWeights {
 }
 
 export const VERTICALS: Record<BusinessType, CriteriaWeights> = {
-  // Hero vertical: drive-through/takeaway — vehicle traffic dominates
-  qsr: { traffic: 0.35, population: 0.25, competition: 0.25, accessibility: 0.15 },
+  // Hero self-serve vertical: drive-through/roadside food — traffic dominates
+  takeaway: { traffic: 0.35, population: 0.25, competition: 0.25, accessibility: 0.15 },
   // Cafés live on local density/income; traffic weighted honestly low
   cafe: { traffic: 0.1, population: 0.45, competition: 0.3, accessibility: 0.15 },
   restaurant: { traffic: 0.15, population: 0.4, competition: 0.3, accessibility: 0.15 },
-  // Enterprise vertical: AADT is the fuel metric
+  // Specialist verticals (premium tier, D-012). AADT is the fuel metric.
   fuel: { traffic: 0.45, population: 0.15, competition: 0.25, accessibility: 0.15 },
+  // EV charging is corridor + gap analysis: traffic to capture, few existing
+  // chargers nearby to justify the build
+  ev: { traffic: 0.4, population: 0.15, competition: 0.35, accessibility: 0.1 },
 };
 
 export function isBusinessType(v: string): v is BusinessType {
@@ -30,10 +33,11 @@ export function isBusinessType(v: string): v is BusinessType {
 
 /** OSM POI category counted as competition, per vertical (etl POI_CATEGORIES) */
 export const COMPETITOR_CATEGORY: Record<BusinessType, string> = {
-  qsr: "fast_food",
+  takeaway: "fast_food",
   cafe: "cafe",
   restaurant: "restaurant",
   fuel: "fuel",
+  ev: "charging_station",
 };
 
 /** Normalisation caps for 0-100 criteria scores */

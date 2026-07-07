@@ -1,12 +1,68 @@
-import { ArrowRight, Database } from 'lucide-react'
+import { useMemo } from 'react'
+import { ArrowRight, Database, Lock } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import HeroMap from './HeroMap'
+import { analyzeArea } from '../lib/scoring'
+import { scoreColor } from '../lib/sites'
+
+const BRISBANE = { lat: -27.4698, lng: 153.0251 }
+
+const VERTICAL_CHIPS = [
+  { icon: '🍔', label: 'Takeaway', locked: false },
+  { icon: '☕', label: 'Café', locked: false },
+  { icon: '🍽️', label: 'Restaurant', locked: false },
+  { icon: '⛽', label: 'Fuel', locked: true },
+  { icon: '⚡', label: 'EV Charging', locked: true },
+]
+
+/** Floating product preview — the same deterministic engine the hero map
+ * uses, so the ranked list matches the glowing pins behind it. */
+function ProductCard() {
+  const top = useMemo(
+    () => analyzeArea(BRISBANE.lat, BRISBANE.lng, 'takeaway', 'Brisbane').sites.slice(0, 3),
+    [],
+  )
+  return (
+    <div className="hidden lg:block absolute right-10 xl:right-20 top-1/2 -translate-y-1/2 w-[300px] rounded-2xl bg-slate-950/70 backdrop-blur-xl border border-white/10 shadow-2xl p-5 pointer-events-none select-none">
+      <div className="flex items-center justify-between mb-4">
+        <p className="text-xs font-semibold text-slate-300">Top sites — Brisbane, QLD</p>
+        <span className="flex items-center gap-1.5 text-[10px] text-emerald-300 font-semibold">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          LIVE
+        </span>
+      </div>
+      <div className="space-y-2">
+        {top.map((site, i) => (
+          <div
+            key={site.id}
+            className="flex items-center justify-between rounded-xl bg-white/[0.04] border border-white/5 px-3.5 py-2.5"
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <span className="text-[10px] text-slate-500 font-semibold">#{i + 1}</span>
+              <span className="text-xs text-slate-200 font-medium truncate">{site.name}</span>
+            </span>
+            <span
+              className="text-[11px] font-bold px-2 py-0.5 rounded-full text-slate-950 shrink-0"
+              style={{ backgroundColor: scoreColor(site.score) }}
+            >
+              {site.score}
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-4 text-[10px] text-slate-500">
+        Takeaway · scored on traffic, demographics, competition & access
+      </p>
+    </div>
+  )
+}
 
 export default function Hero() {
   const navigate = useNavigate()
   return (
     <header className="relative min-h-screen flex items-center overflow-hidden bg-slate-950">
       <HeroMap />
+      <ProductCard />
 
       <div className="relative max-w-7xl mx-auto px-6 pt-28 pb-20 w-full">
         <div className="max-w-3xl">
@@ -21,18 +77,17 @@ export default function Hero() {
             Know where to build
             <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 to-cyan-400">
-              before you buy the land.
+              before you sign.
             </span>
           </h1>
 
-          <p className="text-lg md:text-xl text-slate-300 leading-relaxed mb-10 max-w-2xl">
-            Cartolith scores every candidate site for your next QSR, café,
-            restaurant or fuel stop in any Australian suburb — real traffic,
-            demographics, competition and access — in seconds, not months of
-            consulting.
+          <p className="text-lg md:text-xl text-slate-300 leading-relaxed mb-9 max-w-2xl">
+            Cartolith scores every candidate site for your next takeaway, café
+            or restaurant in any Australian suburb — real traffic, demographics,
+            competition and access — in seconds, not months of consulting.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-4">
+          <div className="flex flex-col sm:flex-row gap-4 mb-9">
             <button
               onClick={() => navigate('/analyze')}
               className="group flex items-center justify-center gap-2.5 px-8 py-4 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-full font-bold text-lg transition shadow-xl shadow-emerald-500/30"
@@ -49,7 +104,26 @@ export default function Hero() {
             </a>
           </div>
 
-          <div className="mt-14 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-slate-400">
+          {/* Verticals strip */}
+          <div className="flex flex-wrap items-center gap-2 mb-10">
+            {VERTICAL_CHIPS.map(v => (
+              <span
+                key={v.label}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border ${
+                  v.locked
+                    ? 'border-amber-300/25 bg-amber-400/5 text-amber-200/90'
+                    : 'border-white/10 bg-white/5 text-slate-300'
+                }`}
+              >
+                <span>{v.icon}</span>
+                {v.label}
+                {v.locked && <Lock size={10} className="text-amber-300/80" />}
+              </span>
+            ))}
+            <span className="text-xs text-slate-500 ml-1">Fuel & EV — our specialty</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-slate-400">
             <span>No credit card</span>
             <span className="hidden sm:block w-px h-4 bg-white/15" />
             <span>ABS Census 2021</span>
@@ -59,12 +133,6 @@ export default function Hero() {
             <span>Results in under a minute</span>
           </div>
         </div>
-      </div>
-
-      {/* Live-map hint, bottom right */}
-      <div className="absolute bottom-6 right-6 hidden lg:flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-900/80 backdrop-blur border border-white/10 text-xs text-slate-300">
-        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-        Live scoring — Brisbane, QLD
       </div>
     </header>
   )

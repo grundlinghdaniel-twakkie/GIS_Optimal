@@ -2,7 +2,7 @@
 // scoring backend: `GET /api/sites` (Milestone 2, docs/SPEC.md) must return
 // this exact shape. The client mock in scoring.ts implements it today.
 
-export type BusinessType = 'qsr' | 'cafe' | 'restaurant' | 'fuel'
+export type BusinessType = 'takeaway' | 'cafe' | 'restaurant' | 'fuel' | 'ev'
 
 export interface SiteCriteria {
   /** 0–100. Nearby annual average daily traffic, normalised. */
@@ -40,27 +40,33 @@ export interface AnalysisResult {
   generatedAt: string
 }
 
-export const BUSINESS_OPTIONS: {
+export interface BusinessOption {
   value: BusinessType
   label: string
   icon: string
   description: string
-}[] = [
+  /** Specialist tier (D-012): locked in the free tool, $99 or consult */
+  premium: boolean
+}
+
+export const BUSINESS_OPTIONS: BusinessOption[] = [
   // Hero vertical first (DECISIONS.md D-011)
-  { value: 'qsr', label: 'QSR & Takeaway', icon: '🍔', description: 'Drive-through & roadside food' },
-  { value: 'cafe', label: 'Café', icon: '☕', description: 'Coffee shop or café' },
-  { value: 'restaurant', label: 'Restaurant', icon: '🍽️', description: 'Sit-down dining' },
-  { value: 'fuel', label: 'Fuel Station', icon: '⛽', description: 'Petrol/diesel with convenience store' },
+  { value: 'takeaway', label: 'Takeaway', icon: '🍔', description: 'Drive-through & roadside food', premium: false },
+  { value: 'cafe', label: 'Café', icon: '☕', description: 'Coffee shop or café', premium: false },
+  { value: 'restaurant', label: 'Restaurant', icon: '🍽️', description: 'Sit-down dining', premium: false },
+  { value: 'fuel', label: 'Fuel Station', icon: '⛽', description: 'Petrol/diesel with convenience store', premium: true },
+  { value: 'ev', label: 'EV Charging', icon: '⚡', description: 'Charging hubs & corridor gap analysis', premium: true },
 ]
 
-export const DEFAULT_BUSINESS: BusinessType = 'qsr'
+export const DEFAULT_BUSINESS: BusinessType = 'takeaway'
 
 /** Maps a vertical to the competitor POI category on the map layer */
 export const COMPETITOR_CATEGORY: Record<BusinessType, string> = {
-  qsr: 'fast_food',
+  takeaway: 'fast_food',
   cafe: 'cafe',
   restaurant: 'restaurant',
   fuel: 'fuel',
+  ev: 'charging_station',
 }
 
 export function scoreColor(score: number): string {

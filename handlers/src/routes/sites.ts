@@ -38,9 +38,9 @@ export default async function sites(app: FastifyInstance) {
     const lng = Number(req.query.lng);
     const business = req.query.business ?? "";
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || !isBusinessType(business)) {
-      return reply
-        .code(400)
-        .send({ error: "required: lat, lng, business (qsr|cafe|restaurant|fuel)" });
+      return reply.code(400).send({
+        error: "required: lat, lng, business (takeaway|cafe|restaurant|fuel|ev)",
+      });
     }
     const radiusKm = Math.min(
       Number(req.query.radius_km) || SEARCH.defaultRadiusKm,

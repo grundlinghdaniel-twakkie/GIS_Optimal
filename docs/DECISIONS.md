@@ -214,3 +214,28 @@ recognition.
 next site" with QSR-first examples and fuel as the enterprise proof point;
 childcare and gyms noted as future census-friendly verticals (config-only
 additions).
+
+## D-012 — Pricing & premium verticals: $39 self-serve, $99 Fuel & EV *(2026-07-07, owner decision)*
+
+**Choice:** Three tiers. **Free analysis** (takeaway/café/restaurant):
+unlimited searches, composite scores, population + competitor layers.
+**Full report — $39 AUD** per analysis: full criteria breakdown, revenue
+potential, traffic & income layers, competitor gap analysis, PDF.
+**Fuel & EV — $99 AUD**: these verticals are locked in the free tool
+(greyed with lock + price in the dropdown); $99 buys full tool access and
+specialist reports, with a parallel consult-with-us path for network and
+portfolio projects — this is the consulting funnel.
+
+**EV charging is a first-class vertical:** Australia's scale makes charger
+placement a corridor problem — exactly what our AADT data measures. Scoring
+weights: traffic 0.4 (corridor capture), competition 0.35 (gap analysis —
+fewer existing chargers justifies the build), population 0.15, access 0.1.
+Competitor category: OSM `amenity=charging_station` (236 in QLD at ingest —
+the sparsity is the sales story). Supersedes the $20 price in D-008/D-011.
+
+**Enforcement note:** premium gating is UI-only until Stripe + accounts land
+(M3); the API still serves fuel/ev requests. Acceptable pre-revenue; noted so
+nobody mistakes it for a security boundary.
+
+**All prices live in `web/src/lib/constants.ts` (`PRICES`)** — no other file
+may hard-code a price (D-009).

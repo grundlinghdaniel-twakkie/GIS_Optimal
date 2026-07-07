@@ -11,10 +11,11 @@ it). [NEEDED_FROM_YOU.md](NEEDED_FROM_YOU.md) — actions only the owner can do.
 **Cartolith** — site selection intelligence for Australia.
 The Placer.ai of the AU market, but focused, affordable, and built on open
 Australian data (ABS Census, state traffic counts) instead of US foot-traffic
-panels. Hero self-serve vertical: **QSR & takeaway** (D-011 — the eatery
-segment our AADT data genuinely predicts); café and restaurant in the
-dropdown; **fuel** is the enterprise/consulting flagship. Verticals are
-config, not code (D-010).
+panels. Hero self-serve vertical: **Takeaway** (D-011 — the eatery segment
+our AADT data genuinely predicts); café and restaurant alongside. **Fuel &
+EV charging** are the $99 specialist tier and consulting flagship (D-012 —
+EV placement in Australia is a corridor/gap problem, exactly what AADT
+measures). Verticals are config, not code (D-010).
 
 **One-liner:** *"Know where to build before you buy the land."*
 
@@ -22,7 +23,7 @@ config, not code (D-010).
 |---|---|---|
 | Region | US-first | Australia-first |
 | Data | Mobile foot traffic panel | ABS Census + state AADT traffic + competitor mapping |
-| Price | Enterprise ($$$) | Free analysis → $20 report → consulting |
+| Price | Enterprise ($$$) | Free analysis → $39 report → $99 Fuel & EV → consulting |
 | Focus | Every retail vertical | Fuel site selection, done deeply |
 
 ### Placer-parity feature tracker
@@ -39,7 +40,7 @@ What Placer sells, our equivalent, and where it lands:
 | Available properties | "Realtime available locations" — commercial listings feed | M4 |
 | Live/near-live signals | Realtime fuel prices (QLD/NSW government APIs) — a signal Placer doesn't have | M4 |
 | Portfolio compare | N-site side-by-side comparison | M4 |
-| Reports | $20 PDF report via Stripe | M3 |
+| Reports | $39 PDF report via Stripe ($99 Fuel & EV tier) | M3 |
 
 ## Brand
 
@@ -139,8 +140,9 @@ states = re-run loaders, M4).
       density-apportioned population within 1km, competitors within 500m by
       vertical category, road-count accessibility; returns `AnalysisResult`
       contract exactly
-- [x] Vertical weights registry server-side (qsr/cafe/restaurant/fuel,
-      D-010/D-011); web mock mirrors shape
+- [x] Vertical weights registry server-side (takeaway/cafe/restaurant/fuel/ev,
+      D-010/D-011/D-012); web mock mirrors shape; EV competitor category =
+      OSM charging stations (236 in QLD)
 - [x] Web consumes API through the provider seam; verified live end-to-end
       (Brisbane qsr: Pacific Motorway sites, real AADT/population/competitors)
 - [x] Candidate strategy documented in code; listings integration is M4
@@ -161,7 +163,7 @@ states = re-run loaders, M4).
 
 ## Milestone 3 — Deploy & monetise *(cheap, then paid)*
 
-**Goal:** live site on a real domain at near-zero idle cost; $20 report
+**Goal:** live site on a real domain at near-zero idle cost; $39 report
 purchasable. Owner prerequisites in NEEDED_FROM_YOU.md gate this milestone.
 
 - [ ] Neon project (free tier, PostGIS) as prod DB (D-005); run ETL against it
@@ -173,7 +175,7 @@ purchasable. Owner prerequisites in NEEDED_FROM_YOU.md gate this milestone.
 - [ ] Cost guardrails: AWS budget alarm, CloudFront cache-hit monitoring;
       target < AU$5/mo idle (S3 pennies + Route53 US$0.50 + Lambda/CF free
       tiers + Neon $0)
-- [ ] Stripe step 1: Payment Link for $20 report, email delivery (D-008)
+- [ ] Stripe step 1: Payment Link for $39 report ($99 Fuel & EV), email delivery (D-008)
 - [ ] PDF report generation (server-side; puppeteer-core or react-pdf — decide
       in DECISIONS.md when started)
 - [ ] Stripe step 2: Checkout + webhook → in-app unlock
@@ -211,7 +213,21 @@ purchasable. Owner prerequisites in NEEDED_FROM_YOU.md gate this milestone.
 | SA2 boundaries (ASGS Ed.3 2021) | ABS digital boundary files / `geo.abs.gov.au` FeatureServer | Open download (GeoPackage) or ArcGIS REST GeoJSON | Population layer, catchments |
 | Census 2021 G01/G02 | ABS Census DataPacks | Open download (CSV per SA2) | Population, median income |
 | QLD AADT | data.qld.gov.au "Traffic census, state-declared road network" | Open (CSV/GeoJSON) | Traffic criterion |
-| Existing fuel stations | OSM Overpass `amenity=fuel` | Open (ODbL, attribute OSM) | Competitor layer + scoring |
+| Competitor POIs (fast food, café, restaurant, fuel, EV chargers) | OSM Overpass `amenity=fast_food\|cafe\|restaurant\|fuel\|charging_station` | Open (ODbL, attribute OSM) | Competitor layers + scoring, EV gap analysis |
 | QLD realtime fuel prices | fuelpricesqld.com.au API | Free signup, token — **owner action** | M4 realtime layer |
 | NSW realtime fuel prices | NSW FuelCheck API (api.nsw.gov.au) | Free signup, key — **owner action** | M4, go-national |
 | Commercial listings | No open feed; CSV import first, Domain API pending ToS | Owner decision | M4 available locations |
+
+### 2.9 Pre-M3 polish *(owner-directed, shipped 2026-07-07)*
+- [x] Verticals: "Takeaway" (hero), Café, Restaurant self-serve; **Fuel & EV
+      locked** in the dropdown (grey + lock + $99 pill) opening the specialist
+      modal (D-012)
+- [x] **EV charging vertical**: OSM charging stations ingested (236 QLD),
+      gap-analysis weights, competitor layer support
+- [x] Pricing: $39 report / $99 Fuel & EV everywhere via `PRICES` constants
+- [x] Polished modals: report modal showcases free vs locked criteria bars;
+      specialist modal with consult path
+- [x] Locked pro layers (Traffic, Income) showcased in the layers row
+- [x] Map controls: basemap switcher (Dark/Light/Streets), fullscreen
+- [x] Landing polish: floating live product card on hero, verticals strip,
+      "before you sign." headline

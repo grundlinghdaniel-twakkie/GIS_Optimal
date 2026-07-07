@@ -34,3 +34,20 @@ export const API_TIMEOUT_MS = 15_000
 /** Map attribution required by our licences (data/MANIFEST.md) */
 export const MAP_ATTRIBUTION =
   '© OpenStreetMap contributors · ABS Census 2021 · © State of Queensland (TMR)'
+
+/** Pricing (AUD) — single source of truth for every price shown (D-012) */
+export const PRICES = {
+  /** Full report for self-serve verticals (takeaway, café, restaurant) */
+  report: 39,
+  /** Fuel & EV specialist tier: full tool access + reports */
+  specialist: 99,
+} as const
+
+/** Free CARTO basemaps — keys are UI labels */
+export const BASEMAPS = {
+  Dark: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+  Light: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+  Streets: 'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json',
+} as const
+
+export type BasemapKey = keyof typeof BASEMAPS

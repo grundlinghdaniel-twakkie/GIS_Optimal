@@ -29,7 +29,7 @@ const FEATURES = [
   {
     icon: FileText,
     title: 'Board-ready reports',
-    description: 'A $20 PDF you can put in front of stakeholders — not a $50k consulting engagement.',
+    description: 'A $39 PDF you can put in front of stakeholders — not a $50k consulting engagement.',
   },
 ]
 
@@ -50,7 +50,7 @@ const STEPS = [
     icon: FileDown,
     num: '03',
     title: 'Act on the answer',
-    desc: 'Ranked shortlist free, on screen. Full breakdown, revenue estimates and PDF for $20.',
+    desc: 'Ranked shortlist free, on screen. Full breakdown, revenue estimates and PDF for $39.',
   },
 ]
 

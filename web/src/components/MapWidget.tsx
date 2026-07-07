@@ -1,12 +1,9 @@
-import { useCallback, useEffect, useRef } from 'react'
-import Map, { NavigationControl, ScaleControl, Marker, Popup, Source, Layer } from 'react-map-gl/maplibre'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import Map, { NavigationControl, ScaleControl, FullscreenControl, Marker, Popup, Source, Layer } from 'react-map-gl/maplibre'
 import type { MapRef } from 'react-map-gl/maplibre'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { scoreColor, scoreLabel, type ScoredSite } from '../lib/sites'
-import { MAP_ATTRIBUTION, TILE_LAYERS, tileUrlTemplate } from '../lib/constants'
-
-// Free CARTO basemap — no token required
-const MAP_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
+import { BASEMAPS, MAP_ATTRIBUTION, TILE_LAYERS, tileUrlTemplate, type BasemapKey } from '../lib/constants'
 
 export interface LayerToggles {
   population: boolean
@@ -33,6 +30,7 @@ export default function MapWidget({
   competitorCategory,
 }: MapWidgetProps) {
   const mapRef = useRef<MapRef>(null)
+  const [basemap, setBasemap] = useState<BasemapKey>('Dark')
 
   // Re-fit whenever a new analysis lands
   useEffect(() => {
@@ -63,11 +61,12 @@ export default function MapWidget({
       <Map
         ref={mapRef}
         initialViewState={{ longitude: center.lng, latitude: center.lat, zoom: 12 }}
-        mapStyle={MAP_STYLE}
+        mapStyle={BASEMAPS[basemap]}
         style={{ width: '100%', height: '100%' }}
         attributionControl={{ compact: true, customAttribution: MAP_ATTRIBUTION }}
       >
         <NavigationControl position="top-right" />
+        <FullscreenControl position="top-right" />
         <ScaleControl position="bottom-right" />
 
         {/* Real data layers from the local/deployed tile service (D-004).
@@ -188,6 +187,21 @@ export default function MapWidget({
           </Popup>
         )}
       </Map>
+
+      {/* Basemap switcher */}
+      <div className="absolute bottom-[172px] right-4 flex flex-col gap-0 rounded-xl overflow-hidden border border-white/10 bg-slate-900/85 backdrop-blur text-xs">
+        {(Object.keys(BASEMAPS) as BasemapKey[]).map(key => (
+          <button
+            key={key}
+            onClick={() => setBasemap(key)}
+            className={`px-3 py-1.5 text-left transition ${
+              basemap === key ? 'bg-emerald-400/15 text-emerald-300 font-semibold' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            {key}
+          </button>
+        ))}
+      </div>
 
       {/* Score legend */}
       <div className="absolute bottom-8 right-4 bg-slate-900/85 backdrop-blur border border-white/10 rounded-xl p-3.5 text-xs text-white">
