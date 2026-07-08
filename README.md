@@ -8,7 +8,10 @@ tools like Placer.ai.
 
 > New to this repo? Read [docs/SPEC.md](docs/SPEC.md) — product spec and the
 > live build checklist — then [docs/HANDOVER.md](docs/HANDOVER.md) for
-> architecture history and gotchas.
+> architecture history and gotchas, and
+> [docs/ARCHITECTURE_AUDIT.md](docs/ARCHITECTURE_AUDIT.md) for a full audit
+> of the technical decisions (ORM question, reproducibility gaps, deploy
+> blockers) with prioritised recommendations.
 
 ## Stack
 
@@ -23,44 +26,77 @@ tools like Placer.ai.
 The repo is a yarn 4 monorepo (workspaces: `infrastructure`, `handlers`, `web`).
 Node version: see `.nvmrc` (24).
 
-## Local development
+## Local development — ephemeral environment, from scratch
 
-### Minimal (frontend + API, no spatial features yet)
+Everything below is reproducible from a fresh clone with no hidden state:
+the database schema is created by `db/init/*.sql`, and the ETL loaders
+**self-download** their source data (ABS, OSM, TMR) into `data/raw/`
+(gitignored cache) and upsert idempotently — so a clean machine goes from
+`git clone` to a live map on real QLD data with the steps here.
+(Two known reproducibility gaps — `yarn.lock` and `cdk.context.json` are
+currently gitignored — are documented in
+[docs/ARCHITECTURE_AUDIT.md §7](docs/ARCHITECTURE_AUDIT.md); the
+`touch yarn.lock` step below exists only until the lockfile is committed.)
+
+Prerequisites: Docker, Node 24 (`nvm use` reads `.nvmrc`), Yarn 4 via
+corepack, Python 3.12+.
+
+### 1. JavaScript workspaces
 
 ```bash
-touch yarn.lock
-yarn install
-yarn build:web
-# Then use CDK to deploy to AWS, or run frontend on localhost with yarn dev
+nvm use                 # Node 24
+touch yarn.lock         # yarn 4 quirk while the lockfile is gitignored
+corepack yarn install
 ```
 
-### Full (add PostGIS for data loading & testing spatial queries)
+### 2. Database (Docker PostGIS)
 
 ```bash
-# 1. JavaScript dependencies
-touch yarn.lock
-yarn install
+docker compose up -d db   # PostGIS 16/3.4; db/init/*.sql runs on a fresh volume
+cp .env.example .env      # DATABASE_URL defaults match docker-compose.yml
+```
 
-# 2. PostgreSQL + PostGIS (optional, needed for ETL & task 1-6 of the roadmap)
-docker compose up -d db
-cp .env.example .env
+### 3. ETL — build the database from nothing
 
-# 3. Python ETL environment
+```bash
 cd etl
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python scripts/check_db.py
-python scripts/load_sample_data.py
+python scripts/check_db.py             # sanity: connects, prints PostGIS version
+python scripts/load_abs_population.py  # 546 QLD SA2 polygons + Census 2021 pop/income
+python scripts/load_osm_pois.py        # ~10k competitor POIs (5 categories incl. fuel, EV)
+python scripts/load_qld_traffic.py     # 70k TMR AADT points
 cd ..
-
-# 4. Frontend dev server (without GIS backend yet)
-cd web && yarn dev
 ```
 
-**To reset the local Postgres volume:**
+Loaders are idempotent (re-run any time) and cache downloads in `data/raw/`;
+delete a cache file to force a refetch (cadence per dataset in
+[data/MANIFEST.md](data/MANIFEST.md)).
+
+### 4. API + web dev servers
 
 ```bash
-docker compose down -v && docker compose up -d db
+corepack yarn workspace handlers dev   # Fastify on :3000 (tiles + scoring)
+corepack yarn workspace web dev        # Vite on :5173
+```
+
+### 5. Smoke test
+
+```bash
+curl -sI localhost:3000/tiles/population/10/947/593 | head -1   # HTTP 200, MVT
+curl -s "localhost:3000/sites/?lat=-27.4698&lng=153.0251&business=takeaway&label=Brisbane" | head -c 300
+```
+
+Then open http://localhost:5173/analyze — searching Brisbane should show the
+**Live data** badge with real Pacific Motorway sites. With the DB stopped the
+app degrades to the deterministic mock and shows **Sample data** instead of
+breaking (DECISIONS.md D-006) — the web app alone needs none of the above.
+
+### Teardown / reset (ephemeral by design)
+
+```bash
+docker compose down -v      # drop DB + volume; re-run steps 2–3 to rebuild
+rm -rf data/raw             # optional: also force fresh source downloads
 ```
 
 ## Commands (repo root)
