@@ -40,6 +40,34 @@ export const VERTICAL_WEIGHTS: Record<BusinessType, SiteCriteria> = {
   ev: { traffic: 0.4, population: 0.15, competition: 0.35, accessibility: 0.1 },
 }
 
+export type CriterionKey = keyof SiteCriteria
+
+export const CRITERION_KEYS: CriterionKey[] = ['traffic', 'population', 'competition', 'accessibility']
+
+/** Zero out disabled criteria and renormalise the rest to sum to 1, so the
+ * composite (and the slider percentages) always describe 100% of the score.
+ * Criteria are excluded when their map layer is hidden — the model follows
+ * the layer list (owner-directed coupling, 2026-07-09). */
+export function normaliseWeights(
+  w: SiteCriteria,
+  enabled: Record<CriterionKey, boolean>,
+): SiteCriteria {
+  const masked: SiteCriteria = {
+    traffic: enabled.traffic ? w.traffic : 0,
+    population: enabled.population ? w.population : 0,
+    competition: enabled.competition ? w.competition : 0,
+    accessibility: enabled.accessibility ? w.accessibility : 0,
+  }
+  const total = masked.traffic + masked.population + masked.competition + masked.accessibility
+  if (total <= 0) return masked
+  return {
+    traffic: masked.traffic / total,
+    population: masked.population / total,
+    competition: masked.competition / total,
+    accessibility: masked.accessibility / total,
+  }
+}
+
 function composite(c: SiteCriteria, business: BusinessType): number {
   const w = VERTICAL_WEIGHTS[business]
   return Math.round(

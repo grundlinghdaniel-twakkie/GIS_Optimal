@@ -36,6 +36,13 @@ items are ordered by when they gate a milestone. Tick and note details inline.*
       12-site sample CSV demos the flow. Manual CSV drops from agents you
       know also work today — format documented in `load_listings.py`.
       Later: agent referral/commission links hang off `listing.url`.
+- [ ] **Open Charge Map API key** *(best-data upgrade for the EV vertical)*:
+      register free at https://openchargemap.org → My Apps → create key →
+      `.env` / GitHub secret `OCM_API_KEY`. OSM only knows 236 QLD chargers;
+      OCM is the canonical open register (operator, sockets, kW, status) and
+      would harden EV competitor counts and every statistical surface.
+      Licence is CC BY-SA 4.0 — I'll handle attribution and the OSM dedupe
+      when the loader lands (data/MANIFEST.md has the plan).
 
 ## Standing / anytime
 

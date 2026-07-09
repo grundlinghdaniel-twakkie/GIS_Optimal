@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ChevronDown, Download, Lock, Loader2, Check, Layers } from 'lucide-react'
-import MapWidget, { type AnalysisSurface, type LayerToggles } from '../components/MapWidget'
+import { ArrowLeft, ChevronDown, Download, Lock, Loader2, Check } from 'lucide-react'
+import MapWidget, { type LayerToggles } from '../components/MapWidget'
+import AnalysisControls from '../components/AnalysisControls'
 import SuburbSearch from '../components/SuburbSearch'
 import { Logo } from '../components/Navigation'
 import { FullReportModal, ConsultancyModal, type ModalKind } from '../components/ReportModal'
 import { PRICES } from '../lib/constants'
-import { analyzeArea, VERTICAL_WEIGHTS } from '../lib/scoring'
+import { analyzeArea, normaliseWeights, VERTICAL_WEIGHTS } from '../lib/scoring'
 import { fetchAnalysis, type DataState } from '../lib/provider'
 import type { PlaceResult } from '../lib/geocode'
 import {
@@ -66,12 +67,16 @@ export default function AnalyzePage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [modal, setModal] = useState<ModalKind>(null)
   const [dataState, setDataState] = useState<DataState>('sample')
-  // Opportunity is the flagship surface and paints by default (D-015);
-  // population starts off so the analysis surface isn't muddied by the
-  // choropleth underneath — both remain one tap away.
+  // Opportunity is the flagship surface and paints by default (D-015).
+  // The three criterion-linked layers start visible so the default model
+  // matches the server composite (hiding one excludes its weight); income
+  // is a visual-only extra and starts off.
   const [layers, setLayers] = useState<LayerToggles>({
-    population: false,
+    sites: true,
     competitors: true,
+    traffic: true,
+    population: true,
+    income: false,
     analysis: 'opportunity',
   })
   // Scoring priorities (D-019): null = the vertical's default weights.
@@ -123,25 +128,33 @@ export default function AnalyzePage() {
   // Sites re-scored by the active priorities (D-019). Criteria are 0–100 per
   // site, so the composite is recomputable client-side with any weights —
   // identical maths to the server composite, just a different weight vector.
+  // Hidden criterion-linked layers drop their weight from the model (the
+  // "GIS algorithm follows the layer list" coupling, 2026-07-09).
   const activeWeights = weights ?? VERTICAL_WEIGHTS[businessType]
+  const allCriteriaOn = layers.traffic && layers.population && layers.competitors
   const sites = useMemo(() => {
-    if (!weights) return analysis.sites
-    const total =
-      weights.traffic + weights.population + weights.competition + weights.accessibility
+    if (!weights && allCriteriaOn) return analysis.sites
+    const w = normaliseWeights(activeWeights, {
+      traffic: layers.traffic,
+      population: layers.population,
+      competition: layers.competitors,
+      accessibility: true,
+    })
+    const total = w.traffic + w.population + w.competition + w.accessibility
     if (total <= 0) return analysis.sites
     return [...analysis.sites]
       .map(s => ({
         ...s,
         score: Math.round(
-          (s.criteria.traffic * weights.traffic +
-            s.criteria.population * weights.population +
-            s.criteria.competition * weights.competition +
-            s.criteria.accessibility * weights.accessibility) /
+          (s.criteria.traffic * w.traffic +
+            s.criteria.population * w.population +
+            s.criteria.competition * w.competition +
+            s.criteria.accessibility * w.accessibility) /
             total,
         ),
       }))
       .sort((a, b) => b.score - a.score)
-  }, [analysis, weights])
+  }, [analysis, weights, activeWeights, allCriteriaOn, layers.traffic, layers.population, layers.competitors])
 
   const selectedSite: ScoredSite | undefined = useMemo(
     () => sites.find(s => s.id === selectedId),
@@ -265,128 +278,27 @@ export default function AnalyzePage() {
           {/* Suburb search */}
           <label className="block text-xs text-slate-500 mb-1.5">Search area — anywhere in Australia</label>
           <SuburbSearch onSelect={handlePlaceSelect} />
-
-          {/* Map layers — free toggles + locked pro layers (D-012 showcase).
-              The two analysis surfaces are radio-style (D-015): selecting
-              one deselects the other; tap again to turn off. */}
-          <div className="mt-4 flex items-center gap-2 text-xs flex-wrap">
-            <Layers size={13} className="text-slate-500" />
-            {(
-              [
-                { key: 'population', label: 'Population' },
-                { key: 'competitors', label: 'Competitors' },
-              ] as { key: 'population' | 'competitors'; label: string }[]
-            ).map(l => (
-              <button
-                key={l.key}
-                onClick={() => setLayers(prev => ({ ...prev, [l.key]: !prev[l.key] }))}
-                className={`px-2.5 py-1 rounded-full border transition ${
-                  layers[l.key]
-                    ? 'bg-emerald-400/10 border-emerald-400/40 text-emerald-300'
-                    : 'bg-slate-800/60 border-white/10 text-slate-500'
-                }`}
-              >
-                {l.label}
-              </button>
-            ))}
-            {(
-              [
-                { key: 'opportunity', label: 'Opportunity', title: 'SVM-modelled suitability where the market is unserved — build here' },
-                { key: 'hotspots', label: 'Gi* Hotspots', title: 'Getis-Ord Gi* clustering of existing competitors — market structure' },
-              ] as { key: Exclude<AnalysisSurface, 'none'>; label: string; title: string }[]
-            ).map(l => (
-              <button
-                key={l.key}
-                title={dataState === 'live' ? l.title : 'Statistical surfaces cover QLD — search a Queensland suburb to see them'}
-                disabled={dataState !== 'live'}
-                onClick={() =>
-                  setLayers(prev => ({
-                    ...prev,
-                    analysis: prev.analysis === l.key ? 'none' : l.key,
-                  }))
-                }
-                className={`px-2.5 py-1 rounded-full border transition ${
-                  dataState !== 'live'
-                    ? 'bg-slate-800/40 border-white/5 text-slate-600 cursor-not-allowed'
-                    : layers.analysis === l.key
-                      ? 'bg-cyan-400/10 border-cyan-400/40 text-cyan-300'
-                      : 'bg-slate-800/60 border-white/10 text-slate-500'
-                }`}
-              >
-                {l.label}
-              </button>
-            ))}
-            {['Traffic', 'Income'].map(label => (
-              <button
-                key={label}
-                onClick={() => setModal('report')}
-                title={`${label} layer is included in the full report`}
-                className="px-2.5 py-1 rounded-full border border-white/10 bg-slate-800/40 text-slate-500 hover:border-amber-300/40 hover:text-amber-300 transition flex items-center gap-1.5"
-              >
-                <Lock size={10} />
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {/* Scoring priorities (D-019): drag to re-weight the composite —
-              scores, ranking and map markers respond instantly */}
-          <div className="mt-4">
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-xs text-slate-500">
-                Scoring priorities — drag to re-rank live
-              </label>
-              {weights && (
-                <button
-                  onClick={() => setWeights(null)}
-                  className="text-[11px] text-emerald-400 hover:text-emerald-300 font-medium"
-                >
-                  Reset to {selectedBusiness.label} defaults
-                </button>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              {(
-                [
-                  { key: 'traffic', label: 'Traffic' },
-                  { key: 'population', label: 'Population' },
-                  { key: 'competition', label: 'Low competition' },
-                  { key: 'accessibility', label: 'Accessibility' },
-                ] as { key: keyof SiteCriteria; label: string }[]
-              ).map(c => {
-                const total =
-                  activeWeights.traffic +
-                  activeWeights.population +
-                  activeWeights.competition +
-                  activeWeights.accessibility
-                return (
-                  <div key={c.key} className="flex items-center gap-2.5 text-xs">
-                    <span className="w-[104px] shrink-0 text-slate-400">{c.label}</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={Math.round(activeWeights[c.key] * 100)}
-                      onChange={e =>
-                        setWeights({ ...activeWeights, [c.key]: Number(e.target.value) / 100 })
-                      }
-                      className="flex-1 h-1 accent-emerald-400 cursor-pointer"
-                      aria-label={`${c.label} weight`}
-                    />
-                    <span className="w-9 text-right font-semibold text-slate-300">
-                      {total > 0 ? Math.round((activeWeights[c.key] / total) * 100) : 0}%
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
         </div>
 
-        {/* Results */}
-        <div className="flex-1 overflow-y-auto dark-scroll p-5">
+        {/* Layer list, scoring priorities, GIS processes and results share
+            one scroll — ArcGIS-style workspace column */}
+        <div className="flex-1 overflow-y-auto dark-scroll">
+          <AnalysisControls
+            layers={layers}
+            onLayersChange={patch => setLayers(prev => ({ ...prev, ...patch }))}
+            business={businessType}
+            businessLabel={selectedBusiness.label}
+            weights={activeWeights}
+            customWeights={weights !== null}
+            onWeightsChange={setWeights}
+            onResetWeights={() => setWeights(null)}
+            dataState={dataState}
+          />
+
+          {/* Results */}
+          <div className="p-5 border-t border-white/5">
           {isAnalysing ? (
-            <div className="flex flex-col items-center justify-center h-full text-center gap-3">
+            <div className="flex flex-col items-center justify-center py-14 text-center gap-3">
               <Loader2 size={30} className="animate-spin text-emerald-400" />
               <p className="text-sm text-slate-300 font-medium">Scoring candidate sites…</p>
               <p className="text-xs text-slate-500">Gi* hotspots · SVM suitability · traffic · competition</p>
@@ -397,9 +309,9 @@ export default function AnalyzePage() {
                 <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
                   {sites.length} sites — {areaLabel}
                 </h3>
-                {weights && (
+                {(weights !== null || !allCriteriaOn) && (
                   <span className="text-[10px] font-semibold text-emerald-300 bg-emerald-400/10 border border-emerald-400/25 rounded-full px-2 py-0.5">
-                    custom weights
+                    custom model
                   </span>
                 )}
               </div>
@@ -457,6 +369,7 @@ export default function AnalyzePage() {
               </div>
             </>
           )}
+          </div>
         </div>
       </aside>
 

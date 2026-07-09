@@ -19,18 +19,55 @@ interface CellProps {
   population: number
 }
 
-/** Both analysis fills are inspectable; only the visible one yields features. */
-const INSPECTABLE_LAYERS = ['opportunity-fill', 'hotspot-fill']
+/** MVT properties of one TMR traffic count point */
+interface TrafficProps {
+  aadt: number
+  description: string
+}
 
-/** The two analysis surfaces are mutually exclusive by design (D-015):
+/** Every analysis fill plus traffic points are inspectable; only visible
+ * layers yield features, and the topmost (traffic dots) wins. */
+const INSPECTABLE_LAYERS = ['traffic-dots', 'opportunity-fill', 'suitability-fill', 'hotspot-fill']
+
+/** The analysis surfaces are mutually exclusive by design (D-015):
  * stacked translucent hex fills hide each other and read as one blob. */
-export type AnalysisSurface = 'opportunity' | 'hotspots' | 'none'
+export type AnalysisSurface = 'opportunity' | 'suitability' | 'hotspots' | 'none'
 
+/** Toggleable map layers (ArcGIS-style layer list on /analyze). The three
+ * criterion-linked overlays (traffic/population/competitors) also gate
+ * their criterion's weight in the composite — hiding a layer removes it
+ * from the model (owner-directed coupling, 2026-07-09). */
 export interface LayerToggles {
-  population: boolean
+  /** Ranked candidate-site markers */
+  sites: boolean
   competitors: boolean
+  traffic: boolean
+  population: boolean
+  income: boolean
   /** Which spatial-statistics surface is painted (D-013/D-015) */
   analysis: AnalysisSurface
+}
+
+export const SURFACE_META: Record<Exclude<AnalysisSurface, 'none'>, {
+  title: string
+  hint: string
+  dotClass: string
+}> = {
+  opportunity: {
+    title: 'Opportunity surface',
+    hint: 'SVM-suitable cells nobody serves — build here',
+    dotClass: 'bg-emerald-400',
+  },
+  suitability: {
+    title: 'SVM suitability',
+    hint: 'modelled fit per 1 km hex, before the competition discount',
+    dotClass: 'bg-cyan-400',
+  },
+  hotspots: {
+    title: 'Gi* market structure',
+    hint: 'blue gap → red competitor cluster',
+    dotClass: 'bg-red-400',
+  },
 }
 
 interface MapWidgetProps {
@@ -40,7 +77,7 @@ interface MapWidgetProps {
   /** Centre of the analysed area; map re-fits when this changes */
   center: { lat: number; lng: number }
   layers: LayerToggles
-  /** POI category rendered as competitors (fast_food/cafe/restaurant/fuel) */
+  /** POI category rendered as competitors (fuel/charging_station/…) */
   competitorCategory: string
   /** Active vertical — filters the analytics hex grid (D-013) */
   business: string
@@ -59,23 +96,35 @@ export default function MapWidget({
   const [basemap, setBasemap] = useState<BasemapKey>('Dark')
   // Click-to-inspect analysis cell (D-019)
   const [cell, setCell] = useState<{ lng: number; lat: number; props: CellProps } | null>(null)
-  const [hoveringCell, setHoveringCell] = useState(false)
+  // Click-to-inspect traffic count point
+  const [trafficPt, setTrafficPt] = useState<{ lng: number; lat: number; props: TrafficProps } | null>(null)
+  const [hoveringFeature, setHoveringFeature] = useState(false)
 
   const handleMapClick = useCallback(
     (e: MapLayerMouseEvent) => {
       const feature = e.features?.[0]
-      if (feature) {
-        onSelectSite(null) // one popup at a time
-        setCell({ lng: e.lngLat.lng, lat: e.lngLat.lat, props: feature.properties as unknown as CellProps })
-      } else {
+      if (!feature) {
         setCell(null)
+        setTrafficPt(null)
+        return
+      }
+      onSelectSite(null) // one popup at a time
+      if (feature.layer.id === 'traffic-dots') {
+        setCell(null)
+        setTrafficPt({ lng: e.lngLat.lng, lat: e.lngLat.lat, props: feature.properties as unknown as TrafficProps })
+      } else {
+        setTrafficPt(null)
+        setCell({ lng: e.lngLat.lng, lat: e.lngLat.lat, props: feature.properties as unknown as CellProps })
       }
     },
     [onSelectSite],
   )
 
-  // Cell popups belong to the surface they were opened on
+  // Popups belong to the layer they were opened on
   useEffect(() => setCell(null), [layers.analysis, business])
+  useEffect(() => {
+    if (!layers.traffic) setTrafficPt(null)
+  }, [layers.traffic])
 
   // Re-fit whenever a new analysis lands
   useEffect(() => {
@@ -94,13 +143,15 @@ export default function MapWidget({
   const handleMarkerClick = useCallback(
     (site: ScoredSite) => {
       setCell(null) // one popup at a time
+      setTrafficPt(null)
       onSelectSite(site.id)
       mapRef.current?.flyTo({ center: [site.lng, site.lat], duration: 700 })
     },
     [onSelectSite],
   )
 
-  const selected = sites.find(s => s.id === selectedId)
+  const selected = layers.sites ? sites.find(s => s.id === selectedId) : undefined
+  const surface = layers.analysis !== 'none' ? SURFACE_META[layers.analysis] : null
 
   return (
     <div className="w-full h-full relative">
@@ -111,10 +162,10 @@ export default function MapWidget({
         style={{ width: '100%', height: '100%' }}
         attributionControl={{ compact: true, customAttribution: MAP_ATTRIBUTION }}
         interactiveLayerIds={INSPECTABLE_LAYERS}
-        cursor={hoveringCell ? 'pointer' : 'grab'}
+        cursor={hoveringFeature ? 'pointer' : 'grab'}
         onClick={handleMapClick}
-        onMouseEnter={() => setHoveringCell(true)}
-        onMouseLeave={() => setHoveringCell(false)}
+        onMouseEnter={() => setHoveringFeature(true)}
+        onMouseLeave={() => setHoveringFeature(false)}
       >
         <NavigationControl position="top-right" />
         <FullscreenControl position="top-right" />
@@ -129,6 +180,8 @@ export default function MapWidget({
           minzoom={TILE_LAYERS.population.minZoom}
           maxzoom={15}
         >
+          {/* Residents per SA2 — cool blue so the emerald analysis surfaces
+              stay legible above it */}
           <Layer
             id="population-fill"
             type="fill"
@@ -139,18 +192,39 @@ export default function MapWidget({
                 'interpolate',
                 ['linear'],
                 ['coalesce', ['get', 'population'], 0],
-                0, 'rgba(52, 211, 153, 0.02)',
-                4000, 'rgba(52, 211, 153, 0.12)',
-                9000, 'rgba(52, 211, 153, 0.25)',
-                15000, 'rgba(16, 185, 129, 0.4)',
-                25000, 'rgba(6, 182, 212, 0.55)',
+                0, 'rgba(56, 189, 248, 0.02)',
+                4000, 'rgba(56, 189, 248, 0.12)',
+                9000, 'rgba(56, 189, 248, 0.24)',
+                15000, 'rgba(59, 130, 246, 0.38)',
+                25000, 'rgba(37, 99, 235, 0.55)',
               ],
-              'fill-outline-color': 'rgba(52, 211, 153, 0.25)',
+              'fill-outline-color': 'rgba(56, 189, 248, 0.25)',
+            }}
+          />
+          {/* Median personal income ($/wk, ABS G02) on the same SA2 polygons */}
+          <Layer
+            id="income-fill"
+            type="fill"
+            source-layer={TILE_LAYERS.population.sourceLayer}
+            layout={{ visibility: layers.income ? 'visible' : 'none' }}
+            paint={{
+              'fill-color': [
+                'interpolate',
+                ['linear'],
+                ['coalesce', ['get', 'median_income'], 0],
+                0, 'rgba(167, 139, 250, 0)',
+                400, 'rgba(167, 139, 250, 0.08)',
+                650, 'rgba(167, 139, 250, 0.2)',
+                850, 'rgba(147, 112, 246, 0.34)',
+                1100, 'rgba(139, 92, 246, 0.48)',
+                1400, 'rgba(124, 58, 237, 0.62)',
+              ],
+              'fill-outline-color': 'rgba(167, 139, 250, 0.3)',
             }}
           />
         </Source>
 
-        {/* Spatial analytics hex grid (D-013/D-015): one source, two
+        {/* Spatial analytics hex grid (D-013/D-015): one source, three
             mutually exclusive surfaces, filtered to the active vertical
             exactly like competitor dots. */}
         <Source
@@ -200,6 +274,29 @@ export default function MapWidget({
               'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.5, 13, 1.6],
             }}
           />
+          {/* Raw SVM suitability — the model's fit before the competition
+              discount. Broader than Opportunity by design: this is "where
+              the vertical works", not "where nobody serves it yet". */}
+          <Layer
+            id="suitability-fill"
+            type="fill"
+            source-layer={TILE_LAYERS.analytics.sourceLayer}
+            filter={['==', ['get', 'business'], business]}
+            layout={{ visibility: layers.analysis === 'suitability' ? 'visible' : 'none' }}
+            paint={{
+              'fill-color': [
+                'interpolate',
+                ['linear'],
+                ['coalesce', ['get', 'suitability'], 0],
+                0.25, 'rgba(34, 211, 238, 0)',
+                0.45, 'rgba(34, 211, 238, 0.16)',
+                0.65, 'rgba(34, 211, 238, 0.32)',
+                0.85, 'rgba(34, 211, 238, 0.5)',
+                0.97, 'rgba(103, 232, 249, 0.72)',
+              ],
+              'fill-outline-color': 'rgba(34, 211, 238, 0.22)',
+            }}
+          />
           {/* Getis-Ord Gi* market structure — diverging, spanning the real
               z range (metro cores reach z≈90, so a ramp capped at the 2.576
               significance break saturates into a blanket; these stops keep
@@ -229,6 +326,37 @@ export default function MapWidget({
           />
         </Source>
 
+        {/* TMR traffic counts — AADT-graded points, clickable */}
+        <Source
+          id="traffic"
+          type="vector"
+          tiles={[tileUrlTemplate('traffic')]}
+          minzoom={TILE_LAYERS.traffic.minZoom}
+          maxzoom={15}
+        >
+          <Layer
+            id="traffic-dots"
+            type="circle"
+            source-layer={TILE_LAYERS.traffic.sourceLayer}
+            layout={{ visibility: layers.traffic ? 'visible' : 'none' }}
+            paint={{
+              'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.6, 14, 4.5],
+              'circle-color': [
+                'interpolate',
+                ['linear'],
+                ['coalesce', ['get', 'aadt'], 0],
+                0, '#fde047',
+                8000, '#fbbf24',
+                20000, '#fb923c',
+                45000, '#ef4444',
+              ],
+              'circle-opacity': 0.78,
+              'circle-stroke-width': 0.5,
+              'circle-stroke-color': 'rgba(2, 6, 23, 0.7)',
+            }}
+          />
+        </Source>
+
         <Source
           id="pois"
           type="vector"
@@ -252,47 +380,48 @@ export default function MapWidget({
           />
         </Source>
 
-        {sites.map(site => (
-          <Marker
-            key={site.id}
-            longitude={site.lng}
-            latitude={site.lat}
-            anchor="center"
-            onClick={e => {
-              e.originalEvent.stopPropagation()
-              handleMarkerClick(site)
-            }}
-          >
-            <div className="cursor-pointer relative group">
-              <div
-                className="w-10 h-10 rounded-full border-[3px] flex items-center justify-center text-slate-950 font-bold text-xs shadow-xl transition-transform group-hover:scale-110"
-                style={{
-                  backgroundColor: scoreColor(site.score),
-                  // On-market listings get a gold ring (D-017)
-                  borderColor:
-                    site.id === selectedId
-                      ? '#ffffff'
-                      : site.listing
-                        ? '#fcd34d'
-                        : 'rgba(2,6,23,0.55)',
-                  transform: site.id === selectedId ? 'scale(1.22)' : undefined,
-                  boxShadow: `0 0 20px ${scoreColor(site.score)}55`,
-                }}
-              >
-                {site.score}
+        {layers.sites &&
+          sites.map(site => (
+            <Marker
+              key={site.id}
+              longitude={site.lng}
+              latitude={site.lat}
+              anchor="center"
+              onClick={e => {
+                e.originalEvent.stopPropagation()
+                handleMarkerClick(site)
+              }}
+            >
+              <div className="cursor-pointer relative group">
+                <div
+                  className="w-10 h-10 rounded-full border-[3px] flex items-center justify-center text-slate-950 font-bold text-xs shadow-xl transition-transform group-hover:scale-110"
+                  style={{
+                    backgroundColor: scoreColor(site.score),
+                    // On-market listings get a gold ring (D-017)
+                    borderColor:
+                      site.id === selectedId
+                        ? '#ffffff'
+                        : site.listing
+                          ? '#fcd34d'
+                          : 'rgba(2,6,23,0.55)',
+                    transform: site.id === selectedId ? 'scale(1.22)' : undefined,
+                    boxShadow: `0 0 20px ${scoreColor(site.score)}55`,
+                  }}
+                >
+                  {site.score}
+                </div>
+                {site.listing && (
+                  <span className="absolute -top-1.5 -right-1.5 text-[8px] font-black bg-amber-300 text-slate-950 rounded-full px-1 py-px shadow">
+                    $
+                  </span>
+                )}
+                <div className="absolute bottom-12 left-1/2 -translate-x-1/2 bg-slate-900 border border-white/10 text-white text-xs px-2.5 py-1 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                  {site.name}
+                  {site.listing && <span className="text-amber-300 font-semibold"> · on market</span>}
+                </div>
               </div>
-              {site.listing && (
-                <span className="absolute -top-1.5 -right-1.5 text-[8px] font-black bg-amber-300 text-slate-950 rounded-full px-1 py-px shadow">
-                  $
-                </span>
-              )}
-              <div className="absolute bottom-12 left-1/2 -translate-x-1/2 bg-slate-900 border border-white/10 text-white text-xs px-2.5 py-1 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
-                {site.name}
-                {site.listing && <span className="text-amber-300 font-semibold"> · on market</span>}
-              </div>
-            </div>
-          </Marker>
-        ))}
+            </Marker>
+          ))}
 
         {/* Click-to-inspect analysis cell (D-019): the statistics behind
             the surface, straight from the tile feature */}
@@ -359,6 +488,32 @@ export default function MapWidget({
                   </span>
                 </div>
               </div>
+            </div>
+          </Popup>
+        )}
+
+        {/* Click-to-inspect TMR traffic count */}
+        {trafficPt && (
+          <Popup
+            longitude={trafficPt.lng}
+            latitude={trafficPt.lat}
+            anchor="top"
+            offset={8}
+            onClose={() => setTrafficPt(null)}
+            closeButton
+            maxWidth="260px"
+          >
+            <div className="p-1.5 min-w-[180px]">
+              <p className="text-[10px] font-semibold text-amber-300 uppercase tracking-wider mb-1">
+                Traffic count · TMR
+              </p>
+              <p className="text-2xl font-bold text-white leading-none">
+                {Math.round(trafficPt.props.aadt ?? 0).toLocaleString()}
+                <span className="text-xs font-medium text-slate-400"> veh/day</span>
+              </p>
+              {trafficPt.props.description && (
+                <p className="text-xs text-slate-300 mt-1.5">{trafficPt.props.description}</p>
+              )}
             </div>
           </Popup>
         )}
@@ -440,89 +595,129 @@ export default function MapWidget({
         )}
       </Map>
 
-      {/* Active analysis surface pill — unmissable feedback that a layer
+      {/* Active analysis surface pill — unmissable feedback that a process
           switch actually changed the map (D-015 crispness) */}
-      {layers.analysis !== 'none' && (
+      {surface && (
         <div
           key={`${layers.analysis}-${business}`}
           className="absolute top-[76px] left-1/2 -translate-x-1/2 z-10 flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-950/85 backdrop-blur border border-cyan-400/30 shadow-xl animate-[fadeSlide_.45s_ease]"
         >
-          <span
-            className={`w-2 h-2 rounded-full ${
-              layers.analysis === 'opportunity' ? 'bg-emerald-400' : 'bg-red-400'
-            }`}
-          />
-          <span className="text-xs font-semibold text-white">
-            {layers.analysis === 'opportunity' ? 'Opportunity surface' : 'Gi* market structure'}
-          </span>
+          <span className={`w-2 h-2 rounded-full ${surface.dotClass}`} />
+          <span className="text-xs font-semibold text-white">{surface.title}</span>
           <span className="text-[11px] text-slate-400 hidden sm:inline">
-            {layers.analysis === 'opportunity'
-              ? 'SVM-suitable cells nobody serves — build here'
-              : 'blue gap → red competitor cluster'}
+            {surface.hint}
             {' · '}
             <span className="text-cyan-300/90">click a cell for its statistics</span>
           </span>
         </div>
       )}
 
-      {/* Basemap switcher */}
-      <div className="absolute bottom-[172px] right-4 flex flex-col gap-0 rounded-xl overflow-hidden border border-white/10 bg-slate-900/85 backdrop-blur text-xs">
-        {(Object.keys(BASEMAPS) as BasemapKey[]).map(key => (
-          <button
-            key={key}
-            onClick={() => setBasemap(key)}
-            className={`px-3 py-1.5 text-left transition ${
-              basemap === key ? 'bg-emerald-400/15 text-emerald-300 font-semibold' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            {key}
-          </button>
-        ))}
-      </div>
-
-      {/* Score legend */}
-      <div className="absolute bottom-8 right-4 bg-slate-900/85 backdrop-blur border border-white/10 rounded-xl p-3.5 text-xs text-white">
-        <p className="font-semibold mb-2 text-slate-300">Site score</p>
-        {[
-          { color: '#34d399', label: '80–100 Excellent' },
-          { color: '#fbbf24', label: '60–79 Good' },
-          { color: '#f87171', label: '0–59 Fair / Poor' },
-        ].map(item => (
-          <div key={item.label} className="flex items-center gap-2 mb-1.5 last:mb-0">
-            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-            <span className="text-slate-300">{item.label}</span>
+      {/* Legend card — basemap switcher in the header so the two never
+          collide as legend entries grow */}
+      {/* bottom-20 clears the MapLibre scale control below it */}
+      <div className="absolute bottom-20 right-4 w-[190px] bg-slate-900/90 backdrop-blur border border-white/10 rounded-xl text-xs text-white overflow-hidden">
+        <div className="flex items-center justify-between px-3 pt-2.5 pb-2 border-b border-white/10">
+          <p className="font-semibold text-slate-300">Legend</p>
+          <div className="flex rounded-md overflow-hidden border border-white/10">
+            {(Object.keys(BASEMAPS) as BasemapKey[]).map(key => (
+              <button
+                key={key}
+                onClick={() => setBasemap(key)}
+                title={`${key} basemap`}
+                className={`px-1.5 py-0.5 text-[10px] transition ${
+                  basemap === key
+                    ? 'bg-emerald-400/20 text-emerald-300 font-semibold'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {key[0]}
+              </button>
+            ))}
           </div>
-        ))}
-        {sites.some(s => s.listing) && (
-          <div className="flex items-center gap-2 mt-2 pt-2 border-t border-white/10">
-            <span className="w-2.5 h-2.5 rounded-full border-2 border-amber-300 bg-slate-800" />
-            <span className="text-slate-300">On-market listing</span>
-          </div>
-        )}
-        {layers.competitors && (
-          <div className="flex items-center gap-2 mt-2 pt-2 border-t border-white/10">
-            <span className="w-2.5 h-2.5 rounded-full bg-red-400/90" />
-            <span className="text-slate-300">Competitors</span>
-          </div>
-        )}
-        {layers.analysis === 'opportunity' && (
-          <div className="mt-2 pt-2 border-t border-white/10">
-            <p className="text-slate-400 mb-1">Opportunity (SVM, unserved)</p>
-            <div className="flex items-center gap-1.5">
-              <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-cyan-500/10 via-teal-400/50 to-emerald-300/80" />
-              <span className="text-slate-300">suitable → build-ready</span>
+        </div>
+        <div className="p-3 space-y-1.5 max-h-[42vh] overflow-y-auto dark-scroll">
+          {layers.sites && (
+            <>
+              <p className="text-slate-400 text-[11px]">Site score</p>
+              {[
+                { color: '#34d399', label: '80–100 Excellent' },
+                { color: '#fbbf24', label: '60–79 Good' },
+                { color: '#f87171', label: '0–59 Fair / Poor' },
+              ].map(item => (
+                <div key={item.label} className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                  <span className="text-slate-300">{item.label}</span>
+                </div>
+              ))}
+              {sites.some(s => s.listing) && (
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full border-2 border-amber-300 bg-slate-800 shrink-0" />
+                  <span className="text-slate-300">On-market listing</span>
+                </div>
+              )}
+            </>
+          )}
+          {layers.competitors && (
+            <div className="flex items-center gap-2 pt-1.5 border-t border-white/10">
+              <span className="w-2.5 h-2.5 rounded-full bg-red-400/90 shrink-0" />
+              <span className="text-slate-300">Competitors</span>
             </div>
-          </div>
-        )}
-        {layers.analysis === 'hotspots' && (
-          <div className="mt-2 pt-2 border-t border-white/10">
-            <p className="text-slate-400 mb-1">Gi* market structure</p>
-            <div className="flex items-center gap-1.5">
-              <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-blue-500/70 via-slate-500/10 to-red-600/80" />
-              <span className="text-slate-300">gap → cluster</span>
+          )}
+          {layers.traffic && (
+            <div className="pt-1.5 border-t border-white/10">
+              <p className="text-slate-400 text-[11px] mb-1">Traffic (AADT) · zoom 10+</p>
+              <div className="flex items-center gap-1.5">
+                <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-yellow-300 via-amber-400 to-red-500 shrink-0" />
+                <span className="text-slate-300">quiet → 45k+/day</span>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+          {layers.population && (
+            <div className="pt-1.5 border-t border-white/10">
+              <p className="text-slate-400 text-[11px] mb-1">Population / SA2</p>
+              <div className="flex items-center gap-1.5">
+                <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-sky-400/10 via-sky-400/40 to-blue-600/70 shrink-0" />
+                <span className="text-slate-300">low → 25k+</span>
+              </div>
+            </div>
+          )}
+          {layers.income && (
+            <div className="pt-1.5 border-t border-white/10">
+              <p className="text-slate-400 text-[11px] mb-1">Median income ($/wk)</p>
+              <div className="flex items-center gap-1.5">
+                <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-violet-400/10 via-violet-400/40 to-violet-600/70 shrink-0" />
+                <span className="text-slate-300">$400 → $1,400+</span>
+              </div>
+            </div>
+          )}
+          {layers.analysis === 'opportunity' && (
+            <div className="pt-1.5 border-t border-white/10">
+              <p className="text-slate-400 text-[11px] mb-1">Opportunity (SVM, unserved)</p>
+              <div className="flex items-center gap-1.5">
+                <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-cyan-500/10 via-teal-400/50 to-emerald-300/80 shrink-0" />
+                <span className="text-slate-300">suitable → build-ready</span>
+              </div>
+            </div>
+          )}
+          {layers.analysis === 'suitability' && (
+            <div className="pt-1.5 border-t border-white/10">
+              <p className="text-slate-400 text-[11px] mb-1">SVM suitability</p>
+              <div className="flex items-center gap-1.5">
+                <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-cyan-400/10 via-cyan-400/45 to-cyan-300/80 shrink-0" />
+                <span className="text-slate-300">low → high fit</span>
+              </div>
+            </div>
+          )}
+          {layers.analysis === 'hotspots' && (
+            <div className="pt-1.5 border-t border-white/10">
+              <p className="text-slate-400 text-[11px] mb-1">Gi* market structure</p>
+              <div className="flex items-center gap-1.5">
+                <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-blue-500/70 via-slate-500/10 to-red-600/80 shrink-0" />
+                <span className="text-slate-300">gap → cluster</span>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

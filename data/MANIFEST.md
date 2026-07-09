@@ -21,6 +21,9 @@ national; going national = re-running loaders per state (SPEC.md M4).
 
 | Dataset | Why it matters | Blocked on |
 |---|---|---|
+| **Open Charge Map** (`api.openchargemap.io/v3/poi`) | The canonical open EV-charger register — richer than OSM's 236 QLD `charging_station` POIs (operator, sockets, kW, status). Would harden EV competitor counts and the Gi*/SVM/opportunity surfaces. Ingest as `source='ocm'` with ~100 m proximity dedupe vs OSM chargers; licence **CC BY-SA 4.0** (share-alike — fine for scoring outputs; review before redistributing raw merged data). Probed 2026-07-09: API up, anonymous access 403 — needs the free key. | Owner signup (free key) — NEEDED_FROM_YOU.md |
+| ABS SEIFA 2021 (SA2 indexes) | Socio-economic advantage per SA2, CC BY 4.0 — turns the report's "median income fit" into a real index | Nothing — one loader, M3 report work |
+| QGSO population projections (SA2, to 2046) | QLD Govt open projections, CC BY 4.0 — makes the "Growth index" premium criterion real instead of illustrative | Nothing — one loader, M3 report work |
 | QLD realtime fuel prices (`fuelpricesqld.com.au` API) | Realtime layer (M4), fuel-station ground truth | Owner signup/token — NEEDED_FROM_YOU.md |
 | NSW FuelCheck API | Go-national fuel | Owner signup |
 | NSW/VIC AADT equivalents | Go-national traffic | M4 |
