@@ -42,11 +42,19 @@ CREATE TABLE IF NOT EXISTS cartolith.grid_analytics (
     hotspot_class TEXT NOT NULL,                  -- hot-99…cold-99|not-significant
     -- SVM (RBF) suitability: calibrated P(vertical presence | features), 0–1
     suitability   REAL NOT NULL,
+    -- OLS demand gap: predicted − actual log1p(competitor count) from the
+    -- per-vertical regression. Positive = fundamentals (traffic, population,
+    -- income, complementary POIs) predict more sites than exist — the
+    -- regression's "underserved" signal, painted as the Demand gap surface.
+    ols_gap       REAL NOT NULL DEFAULT 0,
     computed_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (cell_id, business)
 );
 CREATE INDEX IF NOT EXISTS grid_analytics_business_idx
     ON cartolith.grid_analytics (business);
+-- Idempotent upgrade for DBs created before the regression surface
+ALTER TABLE cartolith.grid_analytics
+    ADD COLUMN IF NOT EXISTS ols_gap REAL NOT NULL DEFAULT 0;
 
 -- Model runs & global statistics: SVM cross-validation metrics, per-feature
 -- Pearson r against the target, and the all-cells correlation matrix.
@@ -84,6 +92,7 @@ SELECT ga.cell_id, ga.business, ga.gi_z, ga.gi_p, ga.hotspot_class,
            WHEN 'fuel'       THEN c.n_fuel
            WHEN 'ev'         THEN c.n_charging_station
            ELSE 0
-       END))::real AS opportunity
+       END))::real AS opportunity,
+       ga.ols_gap
 FROM cartolith.grid_analytics ga
 JOIN cartolith.grid_cells c USING (cell_id);

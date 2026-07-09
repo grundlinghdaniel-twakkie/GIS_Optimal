@@ -10,7 +10,14 @@ let pool: Pool | null = null;
 
 export function getPool(): Pool {
   if (!pool) {
-    pool = new Pool({ connectionString: config.databaseUrl, max: 8 });
+    pool = new Pool({
+      connectionString: config.databaseUrl,
+      max: 8,
+      // JIT compilation costs ~400ms per PostGIS scoring query and saves
+      // nothing at our data sizes (measured 673ms → 205ms per site-metrics
+      // query with it off, 2026-07-09).
+      options: "-c jit=off",
+    });
     // Don't crash the process on idle-connection errors (e.g. DB restarted)
     pool.on("error", () => {
       pool = null;

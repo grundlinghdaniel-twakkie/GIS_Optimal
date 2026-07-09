@@ -318,7 +318,7 @@ def svm_suitability(
 
 def ols_regression(
     X: np.ndarray, y: np.ndarray, feature_names: list[str]
-) -> dict:
+) -> tuple[np.ndarray, dict]:
     """Ordinary Least Squares with full inference — the classic multivariate
     "use the other variables to determine the fourth" analysis.
 
@@ -358,14 +358,20 @@ def ols_regression(
             "p": float(p[i]),
             "std_beta": round(std_beta, 4) if std_beta is not None else None,
         })
-    return {
+    # Per-cell demand gap = predicted − actual (−resid): positive where the
+    # demand fundamentals predict more sites than exist. Persisted per cell
+    # and painted as the "Demand gap" regression surface.
+    gap = -resid
+    meta = {
         "model": "ols",
         "target": "log1p(competitor count per cell)",
         "n": int(n),
         "r2": round(r2, 4),
         "adj_r2": round(adj_r2, 4),
+        "gap_p95": round(float(np.percentile(gap, 95)), 4),
         "coefficients": coefficients,
     }
+    return gap, meta
 
 
 def correlation_matrix(cells: dict[str, np.ndarray]) -> dict:
@@ -384,17 +390,17 @@ def correlation_matrix(cells: dict[str, np.ndarray]) -> dict:
 
 def write_business(conn, business: str, cell_ids: np.ndarray,
                    z: np.ndarray, p: np.ndarray, classes: list[str],
-                   suitability: np.ndarray) -> None:
+                   suitability: np.ndarray, ols_gap: np.ndarray) -> None:
     with conn.cursor() as cur:
         with cur.copy(
             f"COPY {cfg.T_GRID_ANALYTICS} "
-            "(cell_id, business, gi_z, gi_p, hotspot_class, suitability) "
+            "(cell_id, business, gi_z, gi_p, hotspot_class, suitability, ols_gap) "
             "FROM STDIN"
         ) as copy:
             for i in range(cell_ids.size):
                 copy.write_row((
                     cell_ids[i], business, float(z[i]), float(p[i]),
-                    classes[i], float(suitability[i]),
+                    classes[i], float(suitability[i]), float(ols_gap[i]),
                 ))
     conn.commit()
 
@@ -427,9 +433,9 @@ def main() -> None:
             X, names = feature_matrix(cells, target_col)
             y = counts > 0
             prob, svm_meta = svm_suitability(X, y, names)
-            ols_meta = ols_regression(X, np.log1p(counts), names)
+            ols_gap, ols_meta = ols_regression(X, np.log1p(counts), names)
 
-            write_business(conn, business, cells["cell_id"], z, p, classes, prob)
+            write_business(conn, business, cells["cell_id"], z, p, classes, prob, ols_gap)
             hotspot_meta = {
                 "statistic": "getis-ord-gi-star",
                 "target": category,

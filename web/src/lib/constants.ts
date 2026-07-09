@@ -1,17 +1,22 @@
-// Web-tier constants (D-009: no magic strings). The API base is overridable
-// per environment; local default matches `yarn dev` in handlers/.
+// Web-tier constants (D-009: no magic strings). The API base defaults to
+// same-origin: vite.config.ts proxies /sites and /tiles to the local scoring
+// service, so the app works identically on localhost, forwarded codespace
+// ports and tunnels. Deployed environments point VITE_API_URL at the API.
 
 export const API_BASE: string =
-  (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:3000'
+  (import.meta.env.VITE_API_URL as string | undefined) ?? ''
 
 export const API_PATHS = {
   sites: '/sites/',
   tiles: '/tiles',
 } as const
 
-/** MapLibre raster/vector tile URL template for a registry layer id */
+/** MapLibre raster/vector tile URL template for a registry layer id.
+ * MapLibre requires absolute tile URLs (it won't resolve them against the
+ * page), so the same-origin default is expanded via window.location. */
 export function tileUrlTemplate(layerId: TileLayerId): string {
-  return `${API_BASE}${API_PATHS.tiles}/${layerId}/{z}/{x}/{y}`
+  const base = API_BASE || (typeof window !== 'undefined' ? window.location.origin : '')
+  return `${base}${API_PATHS.tiles}/${layerId}/{z}/{x}/{y}`
 }
 
 /** Must match handlers/src/tiles/registry.ts ids */

@@ -19,7 +19,6 @@ import {
   type AnalysisResult,
   type BusinessType,
   type ScoredSite,
-  type SiteCriteria,
 } from '../lib/sites'
 
 const DEFAULT_AREA: PlaceResult = { label: 'Brisbane', region: 'QLD', lat: -27.4698, lng: 153.0251 }
@@ -79,10 +78,9 @@ export default function AnalyzePage() {
     income: false,
     analysis: 'opportunity',
   })
-  // Scoring priorities (D-019): null = the vertical's default weights.
-  // Custom weights re-score and re-rank every site client-side — the map
-  // responds to the sliders instantly.
-  const [weights, setWeights] = useState<SiteCriteria | null>(null)
+  // Scoring weights stay internal (owner decision 2026-07-09): users see a
+  // clean layer list; the vertical's tuned weights drive the composite and
+  // adapt to which criterion-linked layers are visible.
 
   // Instant first paint from the offline mock, upgraded by the live API
   // as soon as it responds (provider seam, D-006).
@@ -119,22 +117,19 @@ export default function AnalyzePage() {
   const handleBusinessChange = (b: BusinessType) => {
     setDropdownOpen(false)
     setBusinessType(b)
-    setWeights(null) // back to the vertical's tuned weights
     runAnalysis(area, b)
   }
 
   const selectedBusiness = BUSINESS_OPTIONS.find(b => b.value === businessType)!
 
-  // Sites re-scored by the active priorities (D-019). Criteria are 0–100 per
-  // site, so the composite is recomputable client-side with any weights —
-  // identical maths to the server composite, just a different weight vector.
-  // Hidden criterion-linked layers drop their weight from the model (the
-  // "GIS algorithm follows the layer list" coupling, 2026-07-09).
-  const activeWeights = weights ?? VERTICAL_WEIGHTS[businessType]
+  // Criteria are 0–100 per site, so the composite is recomputable
+  // client-side — identical maths to the server composite. Hidden
+  // criterion-linked layers drop their weight from the model (the "scoring
+  // follows the layer list" coupling, 2026-07-09); weights are internal.
   const allCriteriaOn = layers.traffic && layers.population && layers.competitors
   const sites = useMemo(() => {
-    if (!weights && allCriteriaOn) return analysis.sites
-    const w = normaliseWeights(activeWeights, {
+    if (allCriteriaOn) return analysis.sites
+    const w = normaliseWeights(VERTICAL_WEIGHTS[businessType], {
       traffic: layers.traffic,
       population: layers.population,
       competition: layers.competitors,
@@ -154,7 +149,7 @@ export default function AnalyzePage() {
         ),
       }))
       .sort((a, b) => b.score - a.score)
-  }, [analysis, weights, activeWeights, allCriteriaOn, layers.traffic, layers.population, layers.competitors])
+  }, [analysis, businessType, allCriteriaOn, layers.traffic, layers.population, layers.competitors])
 
   const selectedSite: ScoredSite | undefined = useMemo(
     () => sites.find(s => s.id === selectedId),
@@ -287,11 +282,6 @@ export default function AnalyzePage() {
             layers={layers}
             onLayersChange={patch => setLayers(prev => ({ ...prev, ...patch }))}
             business={businessType}
-            businessLabel={selectedBusiness.label}
-            weights={activeWeights}
-            customWeights={weights !== null}
-            onWeightsChange={setWeights}
-            onResetWeights={() => setWeights(null)}
             dataState={dataState}
           />
 
@@ -309,9 +299,12 @@ export default function AnalyzePage() {
                 <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
                   {sites.length} sites — {areaLabel}
                 </h3>
-                {(weights !== null || !allCriteriaOn) && (
-                  <span className="text-[10px] font-semibold text-emerald-300 bg-emerald-400/10 border border-emerald-400/25 rounded-full px-2 py-0.5">
-                    custom model
+                {!allCriteriaOn && (
+                  <span
+                    className="text-[10px] font-semibold text-emerald-300 bg-emerald-400/10 border border-emerald-400/25 rounded-full px-2 py-0.5"
+                    title="Hidden data layers are excluded from the scoring model"
+                  >
+                    scored on visible layers
                   </span>
                 )}
               </div>

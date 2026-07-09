@@ -15,6 +15,8 @@ interface CellProps {
   suitability: number
   competitor_count: number
   opportunity: number
+  /** OLS demand gap: predicted − actual log1p(competitors); + = underserved */
+  ols_gap: number
   aadt_mean: number
   population: number
 }
@@ -27,11 +29,17 @@ interface TrafficProps {
 
 /** Every analysis fill plus traffic points are inspectable; only visible
  * layers yield features, and the topmost (traffic dots) wins. */
-const INSPECTABLE_LAYERS = ['traffic-dots', 'opportunity-fill', 'suitability-fill', 'hotspot-fill']
+const INSPECTABLE_LAYERS = [
+  'traffic-dots',
+  'opportunity-fill',
+  'suitability-fill',
+  'hotspot-fill',
+  'demand-fill',
+]
 
 /** The analysis surfaces are mutually exclusive by design (D-015):
  * stacked translucent hex fills hide each other and read as one blob. */
-export type AnalysisSurface = 'opportunity' | 'suitability' | 'hotspots' | 'none'
+export type AnalysisSurface = 'opportunity' | 'suitability' | 'hotspots' | 'demand' | 'none'
 
 /** Toggleable map layers (ArcGIS-style layer list on /analyze). The three
  * criterion-linked overlays (traffic/population/competitors) also gate
@@ -54,19 +62,24 @@ export const SURFACE_META: Record<Exclude<AnalysisSurface, 'none'>, {
   dotClass: string
 }> = {
   opportunity: {
-    title: 'Opportunity surface',
-    hint: 'SVM-suitable cells nobody serves — build here',
+    title: 'Opportunity zones',
+    hint: 'high-rated locations no competitor serves — build here',
     dotClass: 'bg-emerald-400',
   },
   suitability: {
-    title: 'SVM suitability',
-    hint: 'modelled fit per 1 km hex, before the competition discount',
+    title: 'Suitability model',
+    hint: 'machine-learned fit of every 1 km cell for this business',
     dotClass: 'bg-cyan-400',
   },
   hotspots: {
-    title: 'Gi* market structure',
-    hint: 'blue gap → red competitor cluster',
+    title: 'Competition hotspots',
+    hint: 'red competitor cluster → blue market gap',
     dotClass: 'bg-red-400',
+  },
+  demand: {
+    title: 'Demand gap — regression',
+    hint: 'teal cells: fundamentals predict more sites than exist today',
+    dotClass: 'bg-teal-400',
   },
 }
 
@@ -152,6 +165,17 @@ export default function MapWidget({
 
   const selected = layers.sites ? sites.find(s => s.id === selectedId) : undefined
   const surface = layers.analysis !== 'none' ? SURFACE_META[layers.analysis] : null
+
+  // Sites the OLS regression says this cell's fundamentals support:
+  // expm1(log1p(actual) + gap) inverts the model's log1p target.
+  const cellDemand = cell
+    ? Math.max(
+        0,
+        Math.round(
+          Math.expm1(Math.log1p(cell.props.competitor_count ?? 0) + (cell.props.ols_gap ?? 0)),
+        ),
+      )
+    : 0
 
   return (
     <div className="w-full h-full relative">
@@ -295,6 +319,32 @@ export default function MapWidget({
                 0.97, 'rgba(103, 232, 249, 0.72)',
               ],
               'fill-outline-color': 'rgba(34, 211, 238, 0.22)',
+            }}
+          />
+          {/* OLS demand gap — the regression surface. Diverging around 0:
+              teal = fundamentals predict more sites than exist (underserved),
+              orange = more sites than fundamentals justify. Stops tuned to
+              the fuel/EV gap distributions (p95≈0.1, p99≈0.4, max≈1.5). */}
+          <Layer
+            id="demand-fill"
+            type="fill"
+            source-layer={TILE_LAYERS.analytics.sourceLayer}
+            filter={['==', ['get', 'business'], business]}
+            layout={{ visibility: layers.analysis === 'demand' ? 'visible' : 'none' }}
+            paint={{
+              'fill-color': [
+                'interpolate',
+                ['linear'],
+                ['coalesce', ['get', 'ols_gap'], 0],
+                -1.2, 'rgba(251, 146, 60, 0.55)',
+                -0.35, 'rgba(251, 146, 60, 0.25)',
+                -0.08, 'rgba(148, 163, 184, 0)',
+                0.08, 'rgba(148, 163, 184, 0)',
+                0.15, 'rgba(45, 212, 191, 0.28)',
+                0.4, 'rgba(45, 212, 191, 0.5)',
+                1.0, 'rgba(20, 184, 166, 0.75)',
+              ],
+              'fill-outline-color': 'rgba(45, 212, 191, 0.2)',
             }}
           />
           {/* Getis-Ord Gi* market structure — diverging, spanning the real
@@ -474,6 +524,17 @@ export default function MapWidget({
                 <div className="flex justify-between gap-6">
                   <span className="text-slate-400">Competitors in cell</span>
                   <span className="font-semibold text-white">{cell.props.competitor_count ?? 0}</span>
+                </div>
+                <div className="flex justify-between gap-6">
+                  <span
+                    className="text-slate-400"
+                    title="OLS regression: sites the demand fundamentals (traffic, population, income, nearby activity) support, vs sites that exist"
+                  >
+                    Regression demand
+                  </span>
+                  <span className="font-semibold text-white">
+                    ≈{cellDemand} site{cellDemand === 1 ? '' : 's'}
+                  </span>
                 </div>
                 <div className="flex justify-between gap-6">
                   <span className="text-slate-400">Residents</span>
@@ -692,7 +753,7 @@ export default function MapWidget({
           )}
           {layers.analysis === 'opportunity' && (
             <div className="pt-1.5 border-t border-white/10">
-              <p className="text-slate-400 text-[11px] mb-1">Opportunity (SVM, unserved)</p>
+              <p className="text-slate-400 text-[11px] mb-1">Opportunity zones</p>
               <div className="flex items-center gap-1.5">
                 <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-cyan-500/10 via-teal-400/50 to-emerald-300/80 shrink-0" />
                 <span className="text-slate-300">suitable → build-ready</span>
@@ -701,7 +762,7 @@ export default function MapWidget({
           )}
           {layers.analysis === 'suitability' && (
             <div className="pt-1.5 border-t border-white/10">
-              <p className="text-slate-400 text-[11px] mb-1">SVM suitability</p>
+              <p className="text-slate-400 text-[11px] mb-1">Suitability model</p>
               <div className="flex items-center gap-1.5">
                 <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-cyan-400/10 via-cyan-400/45 to-cyan-300/80 shrink-0" />
                 <span className="text-slate-300">low → high fit</span>
@@ -710,10 +771,19 @@ export default function MapWidget({
           )}
           {layers.analysis === 'hotspots' && (
             <div className="pt-1.5 border-t border-white/10">
-              <p className="text-slate-400 text-[11px] mb-1">Gi* market structure</p>
+              <p className="text-slate-400 text-[11px] mb-1">Competition hotspots</p>
               <div className="flex items-center gap-1.5">
                 <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-blue-500/70 via-slate-500/10 to-red-600/80 shrink-0" />
                 <span className="text-slate-300">gap → cluster</span>
+              </div>
+            </div>
+          )}
+          {layers.analysis === 'demand' && (
+            <div className="pt-1.5 border-t border-white/10">
+              <p className="text-slate-400 text-[11px] mb-1">Demand gap (regression)</p>
+              <div className="flex items-center gap-1.5">
+                <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-orange-400/50 via-slate-500/10 to-teal-500/80 shrink-0" />
+                <span className="text-slate-300">crowded → underserved</span>
               </div>
             </div>
           )}

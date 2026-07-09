@@ -19,6 +19,12 @@ export const CANDIDATES_SQL = `
            ST_Distance(t.geom::geography, origin.g) AS dist_m
     FROM cartolith.traffic_counts t, origin
     WHERE ST_DWithin(t.geom::geography, origin.g, $3)
+      -- Water mask (ABS MB 2021): road points on bridges are not sites —
+      -- never advertise a candidate mid-river.
+      AND NOT EXISTS (
+        SELECT 1 FROM cartolith.water_areas w
+        WHERE ST_Intersects(w.geom, t.geom)
+      )
     ORDER BY t.aadt DESC
     LIMIT 400
   ),
@@ -68,6 +74,11 @@ export const LISTING_CANDIDATES_SQL = `
   ) t ON true
   WHERE l.geom IS NOT NULL AND l.status = 'active'
     AND ST_DWithin(l.geom::geography, origin.g, $3)
+    -- Water mask: a listing geocoded into a river is a bad geocode, not a site
+    AND NOT EXISTS (
+      SELECT 1 FROM cartolith.water_areas w
+      WHERE ST_Intersects(w.geom, l.geom)
+    )
   ORDER BY dist_m
   LIMIT ${SEARCH.maxListingCandidates}
 `;

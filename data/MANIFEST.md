@@ -16,6 +16,7 @@ national; going national = re-running loaders per state (SPEC.md M4).
 | EV charger subcategory (DC-fast vs AC) | `pois.subcategory` | `enrich_ev_chargers.py` | Derived from OSM tags already stored in `pois.raw` (sockets, output kW, supercharger naming) — no fetch (D-018) | ODbL (derived) | After each OSM refresh |
 | Commercial listings — sample seed | `lease_listings` | `load_listings.py` | `data/listings/sample_qld_commercial.csv` (in repo, `source='sample'`, clearly labelled in UI) | n/a (synthetic demo) | Manual |
 | Commercial listings — Domain API | `lease_listings` | `load_listings.py` | `POST api.domain.com.au/v1/listings/commercial/_search` (buy+lease, QLD) — runs when `DOMAIN_API_KEY` set (D-017) | Domain API ToS — review at signup | Weekly once keyed |
+| Water mask (ABS Mesh Block 2021, category 'Water') | `water_areas` | `load_abs_water.py` | ABS ASGS2021 MB FeatureServer, server-side filtered to the state's 911 Water mesh blocks — candidate sites sampled from road points must never sit on a bridge over water | CC BY 4.0 (attribute ABS) | Never (next ASGS edition) |
 
 ## Known-good but not yet ingested
 

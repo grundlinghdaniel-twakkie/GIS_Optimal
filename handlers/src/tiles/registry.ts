@@ -57,6 +57,8 @@ const LAYERS = {
       "suitability",
       "competitor_count",
       "opportunity",
+      // OLS demand gap: predicted − actual log1p(competitors) — regression surface
+      "ols_gap",
       // shown in the click-to-inspect cell popup (D-019)
       "aadt_mean",
       "population",

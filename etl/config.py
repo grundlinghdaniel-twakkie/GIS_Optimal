@@ -44,6 +44,20 @@ F_SA2_CODE = "sa2_code_2021"
 F_SA2_NAME = "sa2_name_2021"
 F_STATE_NAME = "state_name_2021"
 
+# --- ABS: Mesh Block 2021 water polygons (candidate-site water mask) ---------
+# Same ArcGIS service family as SA2. 911 QLD 'Water' mesh blocks
+# (verified 2026-07-09) — rivers, lakes, estuaries. Candidates sampled from
+# road points must never sit on a bridge over water.
+T_WATER = f"{SCHEMA}.water_areas"
+SRC_ABS_MB = "abs_mb_2021"
+ABS_MB_FEATURESERVER = (
+    "https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/MB/FeatureServer/0/query"
+)
+ABS_MB_PAGE_SIZE = 200  # water MBs can be huge multipolygons — small pages
+F_MB_CODE = "mb_code_2021"
+F_MB_CATEGORY = "mb_category_2021"
+MB_WATER_CATEGORY = "Water"
+
 # --- ABS: Census 2021 DataPack (G01 population, G02 medians) -----------------
 # Verified 2026-07-07 (12.6MB for QLD). {state} e.g. 'QLD'.
 ABS_DATAPACK_URL = (
