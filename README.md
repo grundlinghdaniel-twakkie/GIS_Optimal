@@ -3,8 +3,11 @@
 **Fuel site selection intelligence for Australia.** Search any suburb, get a
 scored, ranked shortlist of candidate fuel sites — traffic volume (AADT),
 demographics (ABS Census), competition density and accessibility — on a live
-MapLibre map. Positioned as the Australia-first alternative to US enterprise
-tools like Placer.ai.
+MapLibre map, backed by a real spatial-statistics engine: **Getis-Ord Gi\***
+hotspot analysis, **Pearson correlation** and **SVM suitability modelling**
+over a 1 km analysis grid (DECISIONS.md D-013). Positioned as the
+Australia-first alternative to US enterprise tools like Placer.ai; sold as a
+$299/$399 comprehensive per-suburb GIS report (D-014).
 
 > New to this repo? Read [docs/SPEC.md](docs/SPEC.md) — product spec and the
 > live build checklist — then [docs/HANDOVER.md](docs/HANDOVER.md) for
@@ -62,16 +65,28 @@ cp .env.example .env      # DATABASE_URL defaults match docker-compose.yml
 cd etl
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+python scripts/run_all.py              # everything below, in order
+cd ..
+```
+
+Or step by step (what `run_all.py` runs):
+
+```bash
 python scripts/check_db.py             # sanity: connects, prints PostGIS version
 python scripts/load_abs_population.py  # 546 QLD SA2 polygons + Census 2021 pop/income
 python scripts/load_osm_pois.py        # ~10k competitor POIs (5 categories incl. fuel, EV)
 python scripts/load_qld_traffic.py     # 70k TMR AADT points
-cd ..
+python scripts/compute_analytics.py    # spatial stats (D-013): ~25k-cell hex grid,
+                                       # Gi* hotspots, SVM suitability, correlations (~1 min)
 ```
 
 Loaders are idempotent (re-run any time) and cache downloads in `data/raw/`;
 delete a cache file to force a refetch (cadence per dataset in
-[data/MANIFEST.md](data/MANIFEST.md)).
+[data/MANIFEST.md](data/MANIFEST.md)). `compute_analytics.py` fully rebuilds
+its derived grid every run and applies its own schema
+(`db/init/003_analytics.sql`), so it also works against a DB created before
+the analytics tables existed — no `down -v` needed. Re-run it after any
+loader refresh.
 
 ### 4. API + web dev servers
 
@@ -84,11 +99,15 @@ corepack yarn workspace web dev        # Vite on :5173
 
 ```bash
 curl -sI localhost:3000/tiles/population/10/947/593 | head -1   # HTTP 200, MVT
+curl -sI localhost:3000/tiles/analytics/10/947/593 | head -1    # HTTP 200, hex surfaces
 curl -s "localhost:3000/sites/?lat=-27.4698&lng=153.0251&business=takeaway&label=Brisbane" | head -c 300
+# each site should include a "model" block: SVM suitability + Gi* hotspot class
 ```
 
 Then open http://localhost:5173/analyze — searching Brisbane should show the
-**Live data** badge with real Pacific Motorway sites. With the DB stopped the
+**Live data** badge with real Pacific Motorway sites, and the
+**Gi\* Hotspots** / **SVM Suitability** layer toggles should paint hex
+surfaces over the city. With the DB stopped the
 app degrades to the deterministic mock and shows **Sample data** instead of
 breaking (DECISIONS.md D-006) — the web app alone needs none of the above.
 

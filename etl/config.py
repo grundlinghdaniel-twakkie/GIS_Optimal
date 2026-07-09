@@ -70,6 +70,33 @@ POI_CATEGORIES = {
     "charging_station": "charging_station",  # EV vertical (D-012)
 }
 
+# --- Spatial analytics engine (D-013) ----------------------------------------
+T_GRID_CELLS = f"{SCHEMA}.grid_cells"
+T_GRID_ANALYTICS = f"{SCHEMA}.grid_analytics"
+T_ANALYTICS_MODELS = f"{SCHEMA}.analytics_models"
+# Hexagon edge length in metres (EPSG:3857) — ~2.6 km² cells, suburb-scale.
+ANALYTICS_HEX_SIZE_M = 1_000
+# Getis-Ord Gi*: k nearest neighbours (binary weights, self included — the
+# "star" variant). k=8 approximates queen contiguity on a hex grid while
+# tolerating gaps (cells only exist where data exists).
+ANALYTICS_KNN_K = 8
+# Gi* z thresholds -> ArcGIS-style confidence classes (90/95/99%)
+ANALYTICS_Z_BREAKS = (1.645, 1.960, 2.576)
+# SVM training: cap negatives at N x positives (class balance + O(n²) kernel)
+ANALYTICS_SVM_NEG_RATIO = 4
+ANALYTICS_SVM_SEED = 42
+ANALYTICS_SVM_CV_FOLDS = 5
+# business vertical -> competitor POI category (mirrors
+# handlers/src/scoring/verticals.ts COMPETITOR_CATEGORY — the cross-package
+# contract is the category string set in POI_CATEGORIES)
+VERTICAL_CATEGORY = {
+    "takeaway": "fast_food",
+    "cafe": "cafe",
+    "restaurant": "restaurant",
+    "fuel": "fuel",
+    "ev": "charging_station",
+}
+
 # --- QLD Transport & Main Roads: road location & traffic (AADT) --------------
 # Verified 2026-07-07. Rows every 10m along state-declared roads.
 QLD_TRAFFIC_CSV_URL = (

@@ -239,3 +239,65 @@ nobody mistakes it for a security boundary.
 
 **All prices live in `web/src/lib/constants.ts` (`PRICES`)** — no other file
 may hard-code a price (D-009).
+
+## D-013 — Spatial analytics engine: precomputed Gi*, Pearson & SVM in ETL *(2026-07-09, owner-directed)*
+
+**Choice:** the statistical layers behind the comprehensive GIS report are
+**precomputed in the Python ETL** (`etl/scripts/compute_analytics.py`) and
+stored as plain PostGIS rows — never computed in the API Lambda. The engine
+produces, per ~1km hexagonal analysis cell (ST_HexagonGrid, EPSG:3857, over
+the road-network + POI footprint):
+
+1. **Getis-Ord Gi\*** hotspot/coldspot z-scores of existing-competitor
+   clustering per vertical (Getis & Ord 1992; Ord & Getis 1995), binary
+   k=8-nearest-neighbour weights including self, classified into
+   ArcGIS-style 90/95/99% confidence classes. Implemented directly from the
+   published formula in numpy (transparent, unit-testable — no PySAL
+   dependency risk).
+2. **SVM suitability**: an RBF-kernel Support Vector Machine per vertical,
+   trained on presence/absence of that vertical's POIs. Features: log
+   traffic, log population, median income, road-section density, log
+   surrounding commercial activity (target category excluded — no label
+   leakage). Platt-calibrated probabilities (`CalibratedClassifierCV`),
+   5-fold cross-validated ROC-AUC stored with every model
+   (`cartolith.analytics_models`) so report copy can state performance
+   honestly (D-007 posture). At first run: AUC 0.94–0.98 across verticals.
+3. **Pearson correlation matrix** over all cell features (+ per-feature
+   point-biserial r against each vertical's presence label) with two-tailed
+   p-values — the correlation evidence printed in the report.
+
+**Why ETL-side:** sklearn/scipy stay out of the Lambda bundle (consistent
+with D-003's no-GDAL-in-Lambda reasoning); results are cheap rows served by
+the existing tile registry (`analytics` layer — one layer, five verticals,
+client filters on the `business` property exactly like `pois.category`) and
+one extra LEFT-JOINed CTE in `SITE_METRICS_SQL`. Scoring stays fast and the
+free tool gets the hotspot/suitability surfaces as showcase layers.
+
+**Grid honesty:** cells exist only where traffic counts or POIs exist — the
+analysis field is the state-declared road network and commercial footprint,
+and report copy must say so. Derived data is fully rebuilt every run (no
+stale rows). The composite heuristic score (D-011 weights) is unchanged;
+model outputs ship alongside it in the contract (`ScoredSite.model`,
+optional) rather than silently re-ranking sites — blending is an M4
+decision once the visits model (D-007) lands.
+
+## D-014 — Enterprise report pricing: $299 comprehensive / $399 Fuel & EV *(2026-07-09, owner decision)*
+
+**Choice:** reframe from impulse pricing to Placer-style enterprise-report
+pricing. **Free GIS preview**: unlimited searches, composite scores, all map
+layers including Gi* hotspots and SVM suitability (the wow is free — the
+working is not). **Comprehensive suburb GIS report — $299 AUD** per suburb:
+full spatial-statistics working (hotspot mapping, suitability surface,
+correlation analysis, every candidate site, methodology + data provenance
+appendix, board-ready PDF). **Fuel & EV specialist report — $399 AUD**:
+the same, tuned to fuel/EV site drivers with corridor gap analysis;
+consulting path unchanged (D-012 funnel).
+
+**Why:** a $39 price signals a toy; the buyer of a site decision is
+spending $0.5–5M on the site. Placer sells this at enterprise contract
+prices — $299/$399 per suburb is simultaneously credible and 100× cheaper.
+The D-013 statistical engine is what makes the price defensible: named,
+published methods with stated model performance, not vibes. Supersedes
+D-012's $39/$99 figures; everything else in D-012 (locked verticals,
+UI-only gating until M3, consult path) stands. Prices still live only in
+`PRICES` (`web/src/lib/constants.ts`).

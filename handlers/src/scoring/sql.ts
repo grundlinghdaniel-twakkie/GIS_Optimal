@@ -44,7 +44,11 @@ export const CANDIDATES_SQL = `
  * Score inputs for one candidate point.
  * population_1km: density-weighted residents within populationRadiusM,
  * apportioned by each SA2's intersection with the catchment circle.
- * Params: $1 lng, $2 lat, $3 competitor_category
+ * model: precomputed spatial-analytics outputs (D-013) for the hex cell
+ * containing the site — Getis-Ord Gi* hotspot stats on existing-competitor
+ * clustering and the SVM suitability probability. LEFT-joined: sites outside
+ * the analytics grid score fine without model fields.
+ * Params: $1 lng, $2 lat, $3 competitor_category, $4 business
  */
 export const SITE_METRICS_SQL = `
   WITH site AS (
@@ -74,7 +78,14 @@ export const SITE_METRICS_SQL = `
     SELECT COUNT(DISTINCT split_part(t.site_id, '_', 1))::int AS n
     FROM cartolith.traffic_counts t, site
     WHERE ST_DWithin(t.geom::geography, site.g, ${SEARCH.accessibilityRadiusM})
+  ),
+  model AS (
+    SELECT a.gi_z, a.hotspot_class, a.suitability
+    FROM cartolith.analytics_cells a, site
+    WHERE a.business = $4 AND ST_Contains(a.geom, site.pt)
+    LIMIT 1
   )
-  SELECT pop.population_1km, competitors.n AS competitors_500m, roads.n AS roads_400m
-  FROM pop, competitors, roads
+  SELECT pop.population_1km, competitors.n AS competitors_500m, roads.n AS roads_400m,
+         model.gi_z, model.hotspot_class, model.suitability
+  FROM pop, competitors, roads LEFT JOIN model ON true
 `;

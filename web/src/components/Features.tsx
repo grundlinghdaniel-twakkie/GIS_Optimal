@@ -1,4 +1,5 @@
 import { Car, Users, Swords, CornerUpRight, TrendingUp, FileText, Search, Cpu, FileDown } from 'lucide-react'
+import { PRICES } from '../lib/constants'
 
 const FEATURES = [
   {
@@ -28,8 +29,8 @@ const FEATURES = [
   },
   {
     icon: FileText,
-    title: 'Board-ready reports',
-    description: 'A $39 PDF you can put in front of stakeholders — not a $50k consulting engagement.',
+    title: 'Board-ready GIS reports',
+    description: `A $${PRICES.report} comprehensive spatial-statistics report you can put in front of stakeholders — not a $50k consulting engagement.`,
   },
 ]
 
@@ -43,14 +44,14 @@ const STEPS = [
   {
     icon: Cpu,
     num: '02',
-    title: 'We score every site',
-    desc: 'Multi-criteria analysis across traffic, demographics, competition and access — weighted for your business type.',
+    title: 'We run the spatial statistics',
+    desc: 'Getis-Ord Gi* hotspot analysis, SVM suitability modelling and multi-criteria scoring across traffic, demographics, competition and access — weighted for your business type.',
   },
   {
     icon: FileDown,
     num: '03',
     title: 'Act on the answer',
-    desc: 'Ranked shortlist free, on screen. Full breakdown, revenue estimates and PDF for $39.',
+    desc: `Ranked shortlist free, on screen. The comprehensive suburb GIS report — full statistical working, revenue estimates, PDF — for $${PRICES.report}.`,
   },
 ]
 

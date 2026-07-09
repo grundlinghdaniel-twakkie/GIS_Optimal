@@ -8,6 +8,10 @@ import { BASEMAPS, MAP_ATTRIBUTION, TILE_LAYERS, tileUrlTemplate, type BasemapKe
 export interface LayerToggles {
   population: boolean
   competitors: boolean
+  /** Getis-Ord Gi* hotspot surface for the active vertical (D-013) */
+  hotspots: boolean
+  /** SVM suitability probability surface for the active vertical (D-013) */
+  suitability: boolean
 }
 
 interface MapWidgetProps {
@@ -19,6 +23,8 @@ interface MapWidgetProps {
   layers: LayerToggles
   /** POI category rendered as competitors (fast_food/cafe/restaurant/fuel) */
   competitorCategory: string
+  /** Active vertical — filters the analytics hex grid (D-013) */
+  business: string
 }
 
 export default function MapWidget({
@@ -28,6 +34,7 @@ export default function MapWidget({
   center,
   layers,
   competitorCategory,
+  business,
 }: MapWidgetProps) {
   const mapRef = useRef<MapRef>(null)
   const [basemap, setBasemap] = useState<BasemapKey>('Dark')
@@ -95,6 +102,58 @@ export default function MapWidget({
                 25000, 'rgba(6, 182, 212, 0.55)',
               ],
               'fill-outline-color': 'rgba(52, 211, 153, 0.25)',
+            }}
+          />
+        </Source>
+
+        {/* Spatial analytics hex grid (D-013): one source, two surfaces.
+            Filtered to the active vertical exactly like competitor dots. */}
+        <Source
+          id="analytics"
+          type="vector"
+          tiles={[tileUrlTemplate('analytics')]}
+          minzoom={TILE_LAYERS.analytics.minZoom}
+          maxzoom={15}
+        >
+          {/* Getis-Ord Gi* z-score — diverging: blue cold spots (market
+              gaps), red hot spots (established competitor clusters) */}
+          <Layer
+            id="hotspot-fill"
+            type="fill"
+            source-layer={TILE_LAYERS.analytics.sourceLayer}
+            filter={['==', ['get', 'business'], business]}
+            layout={{ visibility: layers.hotspots ? 'visible' : 'none' }}
+            paint={{
+              'fill-color': [
+                'interpolate',
+                ['linear'],
+                ['coalesce', ['get', 'gi_z'], 0],
+                -2.576, 'rgba(59, 130, 246, 0.55)',
+                -1.645, 'rgba(59, 130, 246, 0.28)',
+                0, 'rgba(148, 163, 184, 0)',
+                1.645, 'rgba(251, 146, 60, 0.28)',
+                2.576, 'rgba(239, 68, 68, 0.55)',
+              ],
+            }}
+          />
+          {/* SVM suitability probability, 0–1 */}
+          <Layer
+            id="suitability-fill"
+            type="fill"
+            source-layer={TILE_LAYERS.analytics.sourceLayer}
+            filter={['==', ['get', 'business'], business]}
+            layout={{ visibility: layers.suitability ? 'visible' : 'none' }}
+            paint={{
+              'fill-color': [
+                'interpolate',
+                ['linear'],
+                ['coalesce', ['get', 'suitability'], 0],
+                0.05, 'rgba(6, 182, 212, 0)',
+                0.3, 'rgba(6, 182, 212, 0.2)',
+                0.6, 'rgba(6, 182, 212, 0.4)',
+                0.85, 'rgba(52, 211, 153, 0.55)',
+                1, 'rgba(52, 211, 153, 0.72)',
+              ],
             }}
           />
         </Source>
@@ -220,6 +279,24 @@ export default function MapWidget({
           <div className="flex items-center gap-2 mt-2 pt-2 border-t border-white/10">
             <span className="w-2.5 h-2.5 rounded-full bg-red-400/90" />
             <span className="text-slate-300">Competitors</span>
+          </div>
+        )}
+        {layers.hotspots && (
+          <div className="mt-2 pt-2 border-t border-white/10">
+            <p className="text-slate-400 mb-1">Gi* hotspots</p>
+            <div className="flex items-center gap-1.5">
+              <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-blue-500/70 via-slate-500/20 to-red-500/70" />
+              <span className="text-slate-300">gap → cluster</span>
+            </div>
+          </div>
+        )}
+        {layers.suitability && (
+          <div className="mt-2 pt-2 border-t border-white/10">
+            <p className="text-slate-400 mb-1">SVM suitability</p>
+            <div className="flex items-center gap-1.5">
+              <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-cyan-500/10 via-cyan-400/50 to-emerald-400/80" />
+              <span className="text-slate-300">low → high</span>
+            </div>
           </div>
         )}
       </div>

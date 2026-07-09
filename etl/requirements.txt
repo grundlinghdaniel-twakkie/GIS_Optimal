@@ -1,7 +1,7 @@
 psycopg[binary]>=3.1
 python-dotenv>=1.0
 requests>=2.31
-# Uncomment when loading shapefiles/GeoPackages (ABS boundaries etc.):
-# geopandas>=1.0
-# sqlalchemy>=2.0
-# geoalchemy2>=0.15
+# Spatial analytics engine (D-013): Gi* hotspots, Pearson, SVM suitability
+numpy>=2.1
+scipy>=1.14
+scikit-learn>=1.5

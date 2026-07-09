@@ -15,6 +15,17 @@ export interface SiteCriteria {
   accessibility: number
 }
 
+/** Precomputed spatial-statistics outputs for the analysis cell containing
+ * the site (DECISIONS.md D-013). Absent outside the analytics grid. */
+export interface SiteModel {
+  /** 0–100: SVM (RBF) calibrated probability the cell suits this vertical */
+  suitability: number
+  /** Getis-Ord Gi* z-score of existing-competitor clustering */
+  hotspotZ: number
+  /** hot-99|hot-95|hot-90|not-significant|cold-90|cold-95|cold-99 */
+  hotspotClass: string
+}
+
 export interface ScoredSite {
   id: string
   lng: number
@@ -30,6 +41,7 @@ export interface ScoredSite {
     population1km: number
     competitorsWithin500m: number
   }
+  model?: SiteModel
 }
 
 export interface AnalysisResult {
@@ -45,7 +57,7 @@ export interface BusinessOption {
   label: string
   icon: string
   description: string
-  /** Specialist tier (D-012): locked in the free tool, $99 or consult */
+  /** Specialist tier (D-012/D-014): locked in the free tool — specialist report or consult */
   premium: boolean
 }
 

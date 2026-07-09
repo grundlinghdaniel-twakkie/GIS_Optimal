@@ -15,12 +15,15 @@ export function tileUrlTemplate(layerId: TileLayerId): string {
 }
 
 /** Must match handlers/src/tiles/registry.ts ids */
-export type TileLayerId = 'population' | 'pois' | 'traffic'
+export type TileLayerId = 'population' | 'pois' | 'traffic' | 'analytics'
 
 export const TILE_LAYERS: Record<TileLayerId, { sourceLayer: string; minZoom: number }> = {
   population: { sourceLayer: 'population', minZoom: 3 },
   pois: { sourceLayer: 'pois', minZoom: 9 },
   traffic: { sourceLayer: 'traffic', minZoom: 10 },
+  // Spatial analytics hex grid (D-013): Gi* hotspots + SVM suitability,
+  // one layer with a `business` property filtered client-side
+  analytics: { sourceLayer: 'analytics', minZoom: 6 },
 }
 
 /** Response header carrying the API's data state (see handlers config) */
@@ -35,12 +38,14 @@ export const API_TIMEOUT_MS = 15_000
 export const MAP_ATTRIBUTION =
   '© OpenStreetMap contributors · ABS Census 2021 · © State of Queensland (TMR)'
 
-/** Pricing (AUD) — single source of truth for every price shown (D-012) */
+/** Pricing (AUD) — single source of truth for every price shown (D-014).
+ * Enterprise-grade GIS reports, Placer-style: the free tool is the preview;
+ * the product is the comprehensive per-suburb GIS report. */
 export const PRICES = {
-  /** Full report for self-serve verticals (takeaway, café, restaurant) */
-  report: 39,
-  /** Fuel & EV specialist tier: full tool access + reports */
-  specialist: 99,
+  /** Comprehensive suburb GIS report — self-serve verticals */
+  report: 299,
+  /** Fuel & EV specialist report: corridor + gap analysis, grid-ready */
+  specialist: 399,
 } as const
 
 /** Free CARTO basemaps — keys are UI labels */

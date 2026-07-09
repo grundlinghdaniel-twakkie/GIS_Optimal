@@ -41,6 +41,17 @@ const LAYERS = {
     minZoom: 10,
     maxZoom: 15,
   },
+  // Spatial analytics grid (D-013): Gi* hotspot z-scores + SVM suitability
+  // per hex cell per vertical. One layer, five verticals — the client
+  // filters on the `business` property (same pattern as pois.category).
+  analytics: {
+    id: "analytics",
+    table: "cartolith.analytics_cells",
+    geomColumn: "geom",
+    attributes: ["business", "gi_z", "gi_p", "hotspot_class", "suitability"],
+    minZoom: 6,
+    maxZoom: 15,
+  },
 } as const satisfies Record<string, TileLayer>;
 
 export type TileLayerId = keyof typeof LAYERS;

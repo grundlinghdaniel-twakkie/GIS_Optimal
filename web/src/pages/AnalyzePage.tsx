@@ -64,7 +64,12 @@ export default function AnalyzePage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [modal, setModal] = useState<ModalKind>(null)
   const [dataState, setDataState] = useState<DataState>('sample')
-  const [layers, setLayers] = useState<LayerToggles>({ population: true, competitors: true })
+  const [layers, setLayers] = useState<LayerToggles>({
+    population: true,
+    competitors: true,
+    hotspots: false,
+    suitability: false,
+  })
 
   // Instant first paint from the offline mock, upgraded by the live API
   // as soon as it responds (provider seam, D-006).
@@ -129,6 +134,7 @@ export default function AnalyzePage() {
           center={{ lat: analysis.area.lat, lng: analysis.area.lng }}
           layers={layers}
           competitorCategory={COMPETITOR_CATEGORY[businessType]}
+          business={businessType}
         />
       </div>
 
@@ -152,7 +158,7 @@ export default function AnalyzePage() {
             className="flex items-center gap-2 px-4 py-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-full text-sm font-semibold transition"
           >
             <Download size={14} />
-            Full report — ${PRICES.report}
+            GIS report — ${PRICES.report}
           </button>
         </div>
       </header>
@@ -225,6 +231,8 @@ export default function AnalyzePage() {
               [
                 { key: 'population', label: 'Population' },
                 { key: 'competitors', label: 'Competitors' },
+                { key: 'hotspots', label: 'Gi* Hotspots' },
+                { key: 'suitability', label: 'SVM Suitability' },
               ] as { key: keyof LayerToggles; label: string }[]
             ).map(l => (
               <button
@@ -259,7 +267,7 @@ export default function AnalyzePage() {
             <div className="flex flex-col items-center justify-center h-full text-center gap-3">
               <Loader2 size={30} className="animate-spin text-emerald-400" />
               <p className="text-sm text-slate-300 font-medium">Scoring candidate sites…</p>
-              <p className="text-xs text-slate-500">Traffic · demographics · competition · access</p>
+              <p className="text-xs text-slate-500">Gi* hotspots · SVM suitability · traffic · competition</p>
             </div>
           ) : (
             <>
@@ -299,17 +307,17 @@ export default function AnalyzePage() {
               </div>
 
               <div className="mt-4 p-4 bg-emerald-400/5 border border-emerald-400/20 rounded-xl">
-                <p className="text-xs text-emerald-300 font-semibold mb-1">Free analysis</p>
+                <p className="text-xs text-emerald-300 font-semibold mb-1">Free GIS preview</p>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  You're seeing composite scores. The ${PRICES.report} report adds the full
-                  criteria breakdown, revenue estimates, traffic & income layers and a
-                  board-ready PDF.
+                  You're seeing the overview. The ${PRICES.report} comprehensive GIS report
+                  covers the whole suburb: Getis-Ord Gi* hotspot mapping, SVM suitability
+                  modelling, correlation analysis, every candidate site — board-ready PDF.
                 </p>
                 <button
                   onClick={() => setModal('report')}
                   className="mt-2 text-xs text-emerald-400 hover:text-emerald-300 font-medium"
                 >
-                  Get the full report →
+                  Get the comprehensive report →
                 </button>
               </div>
             </>
@@ -337,6 +345,32 @@ export default function AnalyzePage() {
             <CriteriaBar label="Accessibility" value={selectedSite.criteria.accessibility} />
           </div>
 
+          {/* Spatial statistics (D-013): SVM suitability + Gi* hotspot */}
+          {selectedSite.model && (
+            <div className="mb-5 p-3 rounded-xl bg-cyan-400/5 border border-cyan-400/20 space-y-3">
+              <p className="text-[10px] font-semibold text-cyan-300 uppercase tracking-wider">
+                Spatial statistics
+              </p>
+              <CriteriaBar label="SVM suitability" value={selectedSite.model.suitability} />
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-slate-400" title="Getis-Ord Gi* z-score of existing-competitor clustering">
+                  Gi* hotspot (z = {selectedSite.model.hotspotZ})
+                </span>
+                <span
+                  className={`font-semibold px-2 py-0.5 rounded-full text-[10px] ${
+                    selectedSite.model.hotspotClass.startsWith('hot')
+                      ? 'bg-red-400/10 text-red-300 border border-red-400/25'
+                      : selectedSite.model.hotspotClass.startsWith('cold')
+                        ? 'bg-blue-400/10 text-blue-300 border border-blue-400/25'
+                        : 'bg-slate-700/40 text-slate-400 border border-white/10'
+                  }`}
+                >
+                  {selectedSite.model.hotspotClass}
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Locked premium criteria */}
           <div className="relative">
             <div className="blur-[5px] pointer-events-none space-y-3.5 select-none" aria-hidden="true">
@@ -351,7 +385,7 @@ export default function AnalyzePage() {
                 onClick={() => setModal('report')}
                 className="mt-2 px-3.5 py-1.5 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-full text-xs font-bold transition"
               >
-                ${PRICES.report} full report
+                ${PRICES.report} GIS report
               </button>
             </div>
           </div>

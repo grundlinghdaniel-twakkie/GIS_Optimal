@@ -74,6 +74,7 @@ export default async function sites(app: FastifyInstance) {
             c.lng,
             c.lat,
             COMPETITOR_CATEGORY[business],
+            business,
           ]);
           const m = rows[0];
           const criteria = criteriaFromMetrics({
@@ -94,6 +95,14 @@ export default async function sites(app: FastifyInstance) {
               population1km: m.population_1km,
               competitorsWithin500m: m.competitors_500m,
             },
+            // Spatial-analytics outputs (D-013); absent outside the grid
+            ...(m.suitability != null && {
+              model: {
+                suitability: Math.round(m.suitability * 100),
+                hotspotZ: Math.round(m.gi_z * 100) / 100,
+                hotspotClass: m.hotspot_class as string,
+              },
+            }),
           };
         })
       );

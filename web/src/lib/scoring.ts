@@ -3,7 +3,7 @@
 // Milestone 2). When the PostGIS-backed API ships, analyzeArea becomes a
 // fetch call and nothing else in the app changes.
 
-import type { AnalysisResult, BusinessType, ScoredSite, SiteCriteria } from './sites'
+import type { AnalysisResult, BusinessType, ScoredSite, SiteCriteria, SiteModel } from './sites'
 
 // Mulberry32 — tiny seedable PRNG so the same suburb always yields the same
 // sites (feels like real data, survives re-renders and revisits).
@@ -77,6 +77,18 @@ export function analyzeArea(
       accessibility: jitter(),
     }
 
+    // Plausible spatial-analytics block (mirrors the live API's D-013 model
+    // fields): suitability tracks overall quality; the Gi* z-score tracks
+    // competitor clustering (low competition score = busy cluster = hot).
+    const hotspotZ = Math.round(((55 - criteria.competition) / 11 + (rand() - 0.5)) * 100) / 100
+    const az = Math.abs(hotspotZ)
+    const conf = az >= 2.576 ? '99' : az >= 1.96 ? '95' : az >= 1.645 ? '90' : null
+    const model: SiteModel = {
+      suitability: Math.max(5, Math.min(97, Math.round(quality + (rand() - 0.5) * 20))),
+      hotspotZ,
+      hotspotClass: conf ? `${hotspotZ > 0 ? 'hot' : 'cold'}-${conf}` : 'not-significant',
+    }
+
     const compass = COMPASS[Math.round(((bearing * 180) / Math.PI) / 45) % 8]
     sites.push({
       id: `site-${i + 1}`,
@@ -90,6 +102,7 @@ export function analyzeArea(
         population1km: Math.round((criteria.population / 100) * 16500 + 900),
         competitorsWithin500m: Math.max(0, Math.round((1 - criteria.competition / 100) * 5)),
       },
+      model,
     })
   }
 

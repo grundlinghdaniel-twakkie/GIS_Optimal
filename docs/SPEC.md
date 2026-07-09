@@ -23,8 +23,9 @@ measures). Verticals are config, not code (D-010).
 |---|---|---|
 | Region | US-first | Australia-first |
 | Data | Mobile foot traffic panel | ABS Census + state AADT traffic + competitor mapping |
-| Price | Enterprise ($$$) | Free analysis → $39 report → $99 Fuel & EV → consulting |
+| Price | Enterprise ($$$) | Free GIS preview → $299 comprehensive suburb report → $399 Fuel & EV → consulting (D-014) |
 | Focus | Every retail vertical | Fuel site selection, done deeply |
+| Method | Foot-traffic panel (black box) | Published spatial statistics — Getis-Ord Gi*, Pearson correlation, SVM suitability — working shown (D-013) |
 
 ### Placer-parity feature tracker
 
@@ -40,7 +41,8 @@ What Placer sells, our equivalent, and where it lands:
 | Available properties | "Realtime available locations" — commercial listings feed | M4 |
 | Live/near-live signals | Realtime fuel prices (QLD/NSW government APIs) — a signal Placer doesn't have | M4 |
 | Portfolio compare | N-site side-by-side comparison | M4 |
-| Reports | $39 PDF report via Stripe ($99 Fuel & EV tier) | M3 |
+| Reports | $299 comprehensive suburb GIS report via Stripe ($399 Fuel & EV) | M3 |
+| Site-suitability modelling | Gi* hotspots + SVM suitability surfaces (D-013) | **M2.5** |
 
 ## Brand
 
@@ -161,10 +163,46 @@ states = re-run loaders, M4).
 - [ ] Truncated TMR road names ("Pacific Motorw…") — clean description field
       in ETL
 
+### 2.10 Spatial analytics engine — "M2.5" *(owner-directed, shipped 2026-07-09)*
+
+**Goal:** the scores rest on named, published GIS methods — Getis-Ord Gi*
+hotspot analysis, Pearson correlation, SVM suitability modelling — computed
+over real data, shown on the map, and sold as the $299/$399 comprehensive
+report (D-013 architecture, D-014 pricing). Fully local like everything else.
+
+- [x] `db/init/003_analytics.sql`: `grid_cells` (~1km hex analysis grid +
+      per-cell features), `grid_analytics` (per-vertical Gi* z/p/class +
+      SVM suitability), `analytics_models` (CV metrics, correlations),
+      `analytics_cells` view for tiles. Script self-applies the DDL so live
+      DBs don't need a fresh volume
+- [x] `etl/scripts/compute_analytics.py`: hex grid over the traffic/POI
+      footprint (25,265 cells QLD); SQL feature aggregation (AADT,
+      road sections, density-apportioned population, income, POI counts);
+      Gi* (numpy, KNN-8 weights, 90/95/99% classes); per-vertical RBF-SVM
+      with Platt calibration + 5-fold CV AUC (0.94–0.98 at first run);
+      Pearson matrix (36 pairs) — all rebuilt idempotently per run
+- [x] `etl/scripts/run_all.py`: one-command full pipeline (check → 3 loaders
+      → analytics) — the future GitHub Actions workflow body (D-003)
+- [x] Tile layer `analytics` (registry-driven, D-004): hex surfaces with
+      `business`/`gi_z`/`hotspot_class`/`suitability` properties
+- [x] Scoring API: `SITE_METRICS_SQL` LEFT-joins the containing cell;
+      `ScoredSite.model` (optional) carries `suitability`, `hotspotZ`,
+      `hotspotClass` — contract mirrored in web types + offline mock
+- [x] Web: "Gi* Hotspots" + "SVM Suitability" layer toggles with legends,
+      spatial-statistics block in the site detail panel, methodology copy
+      in report modal / landing / pricing
+- [x] Pricing reframe (D-014): free GIS preview → $299 comprehensive suburb
+      report → $399 Fuel & EV specialist report, via `PRICES` only
+- [ ] Report generation consumes `analytics_models` payloads (AUC, r values,
+      hotspot counts) — lands with the M3 PDF work
+- [ ] Unit tests: Gi* formula against a hand-computed fixture, hotspot
+      classes, SVM feature builder (leakage guard)
+
 ## Milestone 3 — Deploy & monetise *(cheap, then paid)*
 
-**Goal:** live site on a real domain at near-zero idle cost; $39 report
-purchasable. Owner prerequisites in NEEDED_FROM_YOU.md gate this milestone.
+**Goal:** live site on a real domain at near-zero idle cost; the $299
+comprehensive GIS report purchasable ($399 Fuel & EV, D-014). Owner
+prerequisites in NEEDED_FROM_YOU.md gate this milestone.
 
 - [ ] Neon project (free tier, PostGIS) as prod DB (D-005); run ETL against it
       via GitHub Actions manual dispatch, then enable cron (D-003)
@@ -175,7 +213,7 @@ purchasable. Owner prerequisites in NEEDED_FROM_YOU.md gate this milestone.
 - [ ] Cost guardrails: AWS budget alarm, CloudFront cache-hit monitoring;
       target < AU$5/mo idle (S3 pennies + Route53 US$0.50 + Lambda/CF free
       tiers + Neon $0)
-- [ ] Stripe step 1: Payment Link for $39 report ($99 Fuel & EV), email delivery (D-008)
+- [ ] Stripe step 1: Payment Link for $299 report ($399 Fuel & EV), email delivery (D-008/D-014)
 - [ ] PDF report generation (server-side; puppeteer-core or react-pdf — decide
       in DECISIONS.md when started)
 - [ ] Stripe step 2: Checkout + webhook → in-app unlock

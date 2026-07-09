@@ -16,14 +16,14 @@ const PLANS: {
   badge?: string
 }[] = [
   {
-    name: 'Free analysis',
+    name: 'Free GIS preview',
     price: '$0',
     per: '',
     description: 'Score any suburb in seconds',
     features: [
       'Takeaway, café & restaurant verticals',
       'Ranked site shortlist on the map',
-      'Composite scores for every site',
+      'Gi* hotspot & SVM suitability map layers',
       'Population & competitor layers',
       'Unlimited searches',
     ],
@@ -32,36 +32,36 @@ const PLANS: {
     accent: 'standard',
   },
   {
-    name: 'Full report',
+    name: 'Comprehensive GIS report',
     price: `$${PRICES.report}`,
-    per: '/report',
-    description: 'The complete working, board-ready',
+    per: '/suburb',
+    description: 'The full spatial-statistics working, board-ready',
     features: [
       'Everything in Free, plus:',
-      'Full multi-criteria breakdown per site',
-      'Revenue potential estimates',
-      'Traffic & income map layers',
-      'Competitor gap analysis (500m)',
-      'Board-ready PDF, instant delivery',
+      'Getis-Ord Gi* hotspot & gap mapping',
+      'SVM suitability modelling (cross-validated)',
+      'Pearson correlation analysis of site drivers',
+      'Every candidate: full criteria + revenue potential',
+      'Methodology appendix · board-ready PDF',
     ],
     cta: 'Get a report',
     ctaTo: '/analyze',
     accent: 'popular',
-    badge: 'Most popular',
+    badge: 'The product',
   },
   {
     name: 'Fuel & EV',
     price: `$${PRICES.specialist}`,
-    per: '',
+    per: '/suburb',
     description: 'Our specialty — corridor & gap analysis',
     features: [
-      'Unlimited fuel & EV charging analyses',
+      'Comprehensive GIS report, fuel/EV-tuned',
       'Corridor gap analysis on real AADT',
-      'Every existing station & charger mapped',
-      'Full criteria + specialist PDF reports',
+      'Gi* hotspots of every station & charger',
+      'SVM suitability on fuel/EV site drivers',
       'Or consult with us for network projects',
     ],
-    cta: 'Unlock Fuel & EV',
+    cta: 'Get the Fuel & EV report',
     ctaTo: '/analyze',
     accent: 'specialist',
     badge: 'Specialist',
@@ -94,10 +94,11 @@ export default function Pricing() {
         <div className="text-center mb-16">
           <p className="text-sm font-semibold text-emerald-400 tracking-widest uppercase mb-3">Pricing</p>
           <h2 className="text-4xl md:text-5xl font-bold text-white tracking-tight mb-4">
-            A site decision for the price of lunch.
+            Enterprise-grade GIS, a fraction of enterprise price.
           </h2>
           <p className="text-lg text-slate-400">
-            Start free. Pay when you want the full working. Fuel & EV is where we go deep.
+            Preview free. Pay per suburb for the full spatial-statistics working —
+            not a $50k consulting engagement. Fuel & EV is where we go deep.
           </p>
         </div>
 

@@ -1,4 +1,5 @@
 import { Check, X } from 'lucide-react'
+import { PRICES } from '../lib/constants'
 
 const SOURCES = [
   { name: 'ABS Census 2021', detail: 'Population, income & vehicle ownership by SA2' },
@@ -11,7 +12,8 @@ const COMPARISON: { point: string; cartolith: string | true; others: string | fa
   { point: 'Built for Australia', cartolith: true, others: 'US-first, AU as an afterthought' },
   { point: 'Vertical-tuned scoring (takeaway → EV charging)', cartolith: true, others: 'Generic retail averages' },
   { point: 'Free first analysis', cartolith: true, others: false },
-  { point: 'Full report', cartolith: '$39, instant', others: 'Enterprise contract, weeks' },
+  { point: 'Published spatial statistics (Gi*, SVM), shown working', cartolith: true, others: 'Black-box panel data' },
+  { point: 'Comprehensive GIS report', cartolith: `$${PRICES.report}, instant`, others: 'Enterprise contract, weeks' },
 ]
 
 export default function DataSources() {

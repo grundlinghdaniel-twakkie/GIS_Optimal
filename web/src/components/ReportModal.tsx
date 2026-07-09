@@ -1,6 +1,7 @@
-// Paywall modals (D-012): the $39 full report for self-serve verticals, and
-// the $99 Fuel & EV specialist tier with a consulting path. Purchase buttons
-// are wired to Stripe in Milestone 3.
+// Paywall modals (D-012/D-014): the comprehensive suburb GIS report for
+// self-serve verticals, and the Fuel & EV specialist report with a consulting
+// path. Enterprise pricing (Placer-style) — the free tool is the preview, the
+// report is the product. Purchase buttons are wired to Stripe in Milestone 3.
 
 import { useNavigate } from 'react-router-dom'
 import {
@@ -74,14 +75,16 @@ function ModalShell({ onClose, children }: { onClose: () => void; children: Reac
   )
 }
 
-/* ------------------------------------------------------- $39 full report */
+/* ------------------------------------- comprehensive suburb GIS report */
 
 const REPORT_INCLUDES = [
-  'Full criteria breakdown for every site',
-  'Modelled revenue potential',
-  'Competitor map & category gaps (500m)',
+  'Getis-Ord Gi* hotspot & gap mapping',
+  'SVM suitability surface (cross-validated)',
+  'Pearson correlation analysis of site drivers',
+  'Every candidate site, full criteria breakdown',
+  'Competitor clusters & category gaps (500m)',
   'Traffic & income overlays unlocked',
-  'Strategic recommendations',
+  'Methodology & data provenance appendix',
   'Board-ready PDF, delivered instantly',
 ]
 
@@ -102,8 +105,8 @@ export function FullReportModal({
             <FileDown size={22} className="text-slate-950" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-white leading-tight">Full site report</h2>
-            <p className="text-sm text-slate-400">{siteName ?? areaLabel}</p>
+            <h2 className="text-xl font-bold text-white leading-tight">Comprehensive GIS report</h2>
+            <p className="text-sm text-slate-400">{siteName ?? areaLabel} — full suburb analysis</p>
           </div>
         </div>
 
@@ -122,11 +125,19 @@ export function FullReportModal({
             <Sparkles size={11} /> Unlocked in the report
           </p>
           <div className="space-y-2.5">
-            <CriterionRow icon={TrendingUp} label="Revenue potential" value={78} locked />
-            <CriterionRow icon={BarChart3} label="Growth index" value={65} locked />
+            <CriterionRow icon={TrendingUp} label="SVM suitability" value={84} locked />
+            <CriterionRow icon={BarChart3} label="Gi* hotspot confidence" value={95} locked />
             <CriterionRow icon={Landmark} label="Median income fit" value={82} locked />
+            <CriterionRow icon={TrendingUp} label="Revenue potential" value={78} locked />
           </div>
         </div>
+
+        <p className="text-xs text-slate-500 leading-relaxed mb-5">
+          Built on published spatial statistics — Getis-Ord Gi* hotspot analysis,
+          Pearson correlation and RBF-kernel Support Vector Machine suitability
+          modelling over a 1&nbsp;km analysis grid of open Australian data. Model
+          performance (cross-validated AUC) is printed in every report.
+        </p>
 
         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 mb-6">
           {REPORT_INCLUDES.map(item => (
@@ -142,31 +153,32 @@ export function FullReportModal({
             <p className="text-3xl font-bold text-white leading-none">
               ${PRICES.report} <span className="text-sm font-medium text-slate-400">AUD</span>
             </p>
-            <p className="text-xs text-slate-500 mt-1">One-time · per analysis · instant delivery</p>
+            <p className="text-xs text-slate-500 mt-1">One-time · per suburb · instant delivery</p>
           </div>
         </div>
 
         <button className="w-full py-3.5 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-full font-bold transition">
-          Get the full report — ${PRICES.report}
+          Get the comprehensive report — ${PRICES.report}
         </button>
         <button
           onClick={onClose}
           className="w-full py-3 text-slate-500 hover:text-slate-300 text-sm transition"
         >
-          Maybe later — stay on the free analysis
+          Maybe later — stay on the free GIS preview
         </button>
       </div>
     </ModalShell>
   )
 }
 
-/* -------------------------------------------------- $99 Fuel & EV tier */
+/* ------------------------------------- Fuel & EV specialist GIS report */
 
 const SPECIALIST_INCLUDES = [
-  'Unlimited fuel & EV charging analyses',
   'Corridor gap analysis on real AADT data',
-  'Existing station & charger competitor maps',
-  'Full criteria + specialist reports (PDF)',
+  'Gi* hotspot & coldspot mapping of every existing station and charger',
+  'SVM suitability surface tuned to fuel/EV site drivers',
+  'Full criteria + correlation analysis for every candidate',
+  'Specialist PDF report + analyst walkthrough',
   'Priority email support',
 ]
 
@@ -187,9 +199,9 @@ export function SpecialistModal({ onClose }: { onClose: () => void }) {
 
         <p className="text-sm text-slate-400 leading-relaxed my-5">
           Fuel and EV charging decisions are corridor plays: vehicle flows, gap
-          analysis and access, not foot traffic. Cartolith scores them on real
-          state traffic counts and every existing station and charger in the
-          network.
+          analysis and access, not foot traffic. Cartolith runs Getis-Ord Gi*
+          hotspot analysis and SVM suitability modelling over real state
+          traffic counts and every existing station and charger in the network.
         </p>
 
         <ul className="space-y-2.5 mb-6">
@@ -206,12 +218,12 @@ export function SpecialistModal({ onClose }: { onClose: () => void }) {
             <p className="text-3xl font-bold text-white leading-none">
               ${PRICES.specialist} <span className="text-sm font-medium text-slate-400">AUD</span>
             </p>
-            <p className="text-xs text-slate-500 mt-1">Full tool access · fuel & EV verticals</p>
+            <p className="text-xs text-slate-500 mt-1">Comprehensive GIS report · per suburb · fuel & EV</p>
           </div>
         </div>
 
         <button className="w-full py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-full font-bold transition">
-          Unlock Fuel & EV — ${PRICES.specialist}
+          Get the Fuel & EV report — ${PRICES.specialist}
         </button>
 
         <div className="flex items-center gap-3 my-4">
