@@ -5,13 +5,15 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { scoreColor, scoreLabel, type ScoredSite } from '../lib/sites'
 import { BASEMAPS, MAP_ATTRIBUTION, TILE_LAYERS, tileUrlTemplate, type BasemapKey } from '../lib/constants'
 
+/** The two analysis surfaces are mutually exclusive by design (D-015):
+ * stacked translucent hex fills hide each other and read as one blob. */
+export type AnalysisSurface = 'opportunity' | 'hotspots' | 'none'
+
 export interface LayerToggles {
   population: boolean
   competitors: boolean
-  /** Getis-Ord Gi* hotspot surface for the active vertical (D-013) */
-  hotspots: boolean
-  /** SVM suitability probability surface for the active vertical (D-013) */
-  suitability: boolean
+  /** Which spatial-statistics surface is painted (D-013/D-015) */
+  analysis: AnalysisSurface
 }
 
 interface MapWidgetProps {
@@ -106,8 +108,9 @@ export default function MapWidget({
           />
         </Source>
 
-        {/* Spatial analytics hex grid (D-013): one source, two surfaces.
-            Filtered to the active vertical exactly like competitor dots. */}
+        {/* Spatial analytics hex grid (D-013/D-015): one source, two
+            mutually exclusive surfaces, filtered to the active vertical
+            exactly like competitor dots. */}
         <Source
           id="analytics"
           type="vector"
@@ -115,44 +118,54 @@ export default function MapWidget({
           minzoom={TILE_LAYERS.analytics.minZoom}
           maxzoom={15}
         >
-          {/* Getis-Ord Gi* z-score — diverging: blue cold spots (market
-              gaps), red hot spots (established competitor clusters) */}
+          {/* Opportunity (flagship, D-015): SVM suitability discounted by
+              existing same-category presence — suitable-but-unserved cells
+              glow, everything else stays transparent. Sparse by design
+              (~6% of cells clear 0.5), so it reads as "build here". */}
+          <Layer
+            id="opportunity-fill"
+            type="fill"
+            source-layer={TILE_LAYERS.analytics.sourceLayer}
+            filter={['==', ['get', 'business'], business]}
+            layout={{ visibility: layers.analysis === 'opportunity' ? 'visible' : 'none' }}
+            paint={{
+              'fill-color': [
+                'interpolate',
+                ['linear'],
+                ['coalesce', ['get', 'opportunity'], 0],
+                0.3, 'rgba(6, 182, 212, 0)',
+                0.45, 'rgba(6, 182, 212, 0.3)',
+                0.6, 'rgba(45, 212, 191, 0.45)',
+                0.8, 'rgba(52, 211, 153, 0.62)',
+                0.97, 'rgba(110, 231, 183, 0.8)',
+              ],
+              'fill-outline-color': 'rgba(52, 211, 153, 0.25)',
+            }}
+          />
+          {/* Getis-Ord Gi* market structure — diverging, spanning the real
+              z range (metro cores reach z≈90, so a ramp capped at the 2.576
+              significance break saturates into a blanket; these stops keep
+              spatial structure visible). Blue = significant cold spot
+              (market gap), red = established competitor cluster. */}
           <Layer
             id="hotspot-fill"
             type="fill"
             source-layer={TILE_LAYERS.analytics.sourceLayer}
             filter={['==', ['get', 'business'], business]}
-            layout={{ visibility: layers.hotspots ? 'visible' : 'none' }}
+            layout={{ visibility: layers.analysis === 'hotspots' ? 'visible' : 'none' }}
             paint={{
               'fill-color': [
                 'interpolate',
                 ['linear'],
                 ['coalesce', ['get', 'gi_z'], 0],
-                -2.576, 'rgba(59, 130, 246, 0.55)',
-                -1.645, 'rgba(59, 130, 246, 0.28)',
-                0, 'rgba(148, 163, 184, 0)',
-                1.645, 'rgba(251, 146, 60, 0.28)',
-                2.576, 'rgba(239, 68, 68, 0.55)',
-              ],
-            }}
-          />
-          {/* SVM suitability probability, 0–1 */}
-          <Layer
-            id="suitability-fill"
-            type="fill"
-            source-layer={TILE_LAYERS.analytics.sourceLayer}
-            filter={['==', ['get', 'business'], business]}
-            layout={{ visibility: layers.suitability ? 'visible' : 'none' }}
-            paint={{
-              'fill-color': [
-                'interpolate',
-                ['linear'],
-                ['coalesce', ['get', 'suitability'], 0],
-                0.05, 'rgba(6, 182, 212, 0)',
-                0.3, 'rgba(6, 182, 212, 0.2)',
-                0.6, 'rgba(6, 182, 212, 0.4)',
-                0.85, 'rgba(52, 211, 153, 0.55)',
-                1, 'rgba(52, 211, 153, 0.72)',
+                -8, 'rgba(59, 130, 246, 0.6)',
+                -1.645, 'rgba(59, 130, 246, 0.22)',
+                -1.644, 'rgba(148, 163, 184, 0)',
+                1.644, 'rgba(148, 163, 184, 0)',
+                1.645, 'rgba(251, 191, 36, 0.18)',
+                5, 'rgba(251, 146, 60, 0.34)',
+                15, 'rgba(248, 113, 113, 0.5)',
+                45, 'rgba(220, 38, 38, 0.68)',
               ],
             }}
           />
@@ -281,21 +294,21 @@ export default function MapWidget({
             <span className="text-slate-300">Competitors</span>
           </div>
         )}
-        {layers.hotspots && (
+        {layers.analysis === 'opportunity' && (
           <div className="mt-2 pt-2 border-t border-white/10">
-            <p className="text-slate-400 mb-1">Gi* hotspots</p>
+            <p className="text-slate-400 mb-1">Opportunity (SVM, unserved)</p>
             <div className="flex items-center gap-1.5">
-              <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-blue-500/70 via-slate-500/20 to-red-500/70" />
-              <span className="text-slate-300">gap → cluster</span>
+              <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-cyan-500/10 via-teal-400/50 to-emerald-300/80" />
+              <span className="text-slate-300">suitable → build-ready</span>
             </div>
           </div>
         )}
-        {layers.suitability && (
+        {layers.analysis === 'hotspots' && (
           <div className="mt-2 pt-2 border-t border-white/10">
-            <p className="text-slate-400 mb-1">SVM suitability</p>
+            <p className="text-slate-400 mb-1">Gi* market structure</p>
             <div className="flex items-center gap-1.5">
-              <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-cyan-500/10 via-cyan-400/50 to-emerald-400/80" />
-              <span className="text-slate-300">low → high</span>
+              <span className="w-8 h-2 rounded-sm bg-gradient-to-r from-blue-500/70 via-slate-500/10 to-red-600/80" />
+              <span className="text-slate-300">gap → cluster</span>
             </div>
           </div>
         )}

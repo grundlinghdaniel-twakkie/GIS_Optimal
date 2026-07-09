@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, ChevronDown, Download, Lock, Loader2, Check, Layers } from 'lucide-react'
-import MapWidget, { type LayerToggles } from '../components/MapWidget'
+import MapWidget, { type AnalysisSurface, type LayerToggles } from '../components/MapWidget'
 import SuburbSearch from '../components/SuburbSearch'
 import { Logo } from '../components/Navigation'
 import { FullReportModal, SpecialistModal, type ModalKind } from '../components/ReportModal'
@@ -64,11 +64,13 @@ export default function AnalyzePage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [modal, setModal] = useState<ModalKind>(null)
   const [dataState, setDataState] = useState<DataState>('sample')
+  // Opportunity is the flagship surface and paints by default (D-015);
+  // population starts off so the analysis surface isn't muddied by the
+  // choropleth underneath — both remain one tap away.
   const [layers, setLayers] = useState<LayerToggles>({
-    population: true,
+    population: false,
     competitors: true,
-    hotspots: false,
-    suitability: false,
+    analysis: 'opportunity',
   })
 
   // Instant first paint from the offline mock, upgraded by the live API
@@ -224,16 +226,16 @@ export default function AnalyzePage() {
           <label className="block text-xs text-slate-500 mb-1.5">Search area — anywhere in Australia</label>
           <SuburbSearch onSelect={handlePlaceSelect} />
 
-          {/* Map layers — free toggles + locked pro layers (D-012 showcase) */}
+          {/* Map layers — free toggles + locked pro layers (D-012 showcase).
+              The two analysis surfaces are radio-style (D-015): selecting
+              one deselects the other; tap again to turn off. */}
           <div className="mt-4 flex items-center gap-2 text-xs flex-wrap">
             <Layers size={13} className="text-slate-500" />
             {(
               [
                 { key: 'population', label: 'Population' },
                 { key: 'competitors', label: 'Competitors' },
-                { key: 'hotspots', label: 'Gi* Hotspots' },
-                { key: 'suitability', label: 'SVM Suitability' },
-              ] as { key: keyof LayerToggles; label: string }[]
+              ] as { key: 'population' | 'competitors'; label: string }[]
             ).map(l => (
               <button
                 key={l.key}
@@ -241,6 +243,30 @@ export default function AnalyzePage() {
                 className={`px-2.5 py-1 rounded-full border transition ${
                   layers[l.key]
                     ? 'bg-emerald-400/10 border-emerald-400/40 text-emerald-300'
+                    : 'bg-slate-800/60 border-white/10 text-slate-500'
+                }`}
+              >
+                {l.label}
+              </button>
+            ))}
+            {(
+              [
+                { key: 'opportunity', label: 'Opportunity', title: 'SVM-modelled suitability where the market is unserved — build here' },
+                { key: 'hotspots', label: 'Gi* Hotspots', title: 'Getis-Ord Gi* clustering of existing competitors — market structure' },
+              ] as { key: Exclude<AnalysisSurface, 'none'>; label: string; title: string }[]
+            ).map(l => (
+              <button
+                key={l.key}
+                title={l.title}
+                onClick={() =>
+                  setLayers(prev => ({
+                    ...prev,
+                    analysis: prev.analysis === l.key ? 'none' : l.key,
+                  }))
+                }
+                className={`px-2.5 py-1 rounded-full border transition ${
+                  layers.analysis === l.key
+                    ? 'bg-cyan-400/10 border-cyan-400/40 text-cyan-300'
                     : 'bg-slate-800/60 border-white/10 text-slate-500'
                 }`}
               >

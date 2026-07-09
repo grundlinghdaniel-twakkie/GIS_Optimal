@@ -130,10 +130,25 @@ served as plain PostGIS rows — sklearn/scipy never enter the Lambda.
   `web/src/lib/sites.ts` and generated plausibly by the offline mock. The
   composite heuristic score is *unchanged*; model outputs ship alongside
   (blending is an M4 decision with the visits model).
-- **Web**: "Gi\* Hotspots" (diverging blue↔red by z) and "SVM Suitability"
-  (cyan→emerald by probability) layer toggles with legends; spatial
-  statistics block in the site detail panel; methodology copy across
-  landing/pricing/report modals. Pricing reframed to $299/$399 (D-014).
+- **Web (reworked after owner review — D-015)**: the flagship map surface is
+  **Opportunity** = `suitability / (1 + same-category POIs in cell)`
+  ("modelled suitable, currently unserved") — computed in the
+  `analytics_cells` view, sparse emerald hexes, **default ON**; **Gi\*
+  Hotspots** is the secondary market-structure view with a ramp spanning the
+  real z range (metro cores hit z≈90 — a ramp capped at 2.576 blankets the
+  city, the original mistake). The two surfaces are **mutually exclusive**
+  radio chips (stacked fills hide each other). Population choropleth now
+  defaults OFF. Spatial statistics block in the site detail panel;
+  methodology copy across landing/pricing/report modals. Pricing reframed
+  to $299/$399 (D-014). Screenshot-verified in-browser (Playwright +
+  swiftshader).
+- **Landing (Placer-benchmark polish)**: statistics-led hero subhead, model
+  chips (SVM/Gi\*) on the floating product card, hard-number trust row;
+  new **Methodology section** (`web/src/components/Methodology.tsx`,
+  `#method` + nav link) — Gi\*/SVM/Pearson method cards and a data-stats
+  strip fed from `DATA_STATS` in `web/src/lib/constants.ts` (update those
+  figures after a materially different ETL run); CTA copy sells the
+  Opportunity layer.
 - **`etl/scripts/run_all.py`**: one-command full pipeline (check_db → 3
   loaders → analytics) — closes audit §7.4 and is the future GitHub Actions
   workflow body. New Python deps: numpy/scipy/scikit-learn (ETL-only).
@@ -141,9 +156,9 @@ served as plain PostGIS rows — sklearn/scipy never enter the Lambda.
 Verified: analytics ETL ~1 min against local PostGIS; `/sites` returns the
 model block for takeaway/fuel/ev (top EV site: Pacific Motorway, 76k
 veh/day, 0 competitors, suitability 76, hot-99); analytics tiles 200 over
-Brisbane; handlers tsc + web prod build clean. *Not yet screenshot-verified
-in a browser* (no headless tooling in this codespace session) — eyeball the
-two new layer toggles on `/analyze` when reviewing.
+Brisbane; handlers tsc + web prod build clean; map surfaces + landing
+screenshot-verified with Playwright (chromium, swiftshader flags — see
+Gotchas).
 
 ## Architecture
 

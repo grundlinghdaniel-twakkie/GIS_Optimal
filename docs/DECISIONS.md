@@ -301,3 +301,38 @@ published methods with stated model performance, not vibes. Supersedes
 D-012's $39/$99 figures; everything else in D-012 (locked verticals,
 UI-only gating until M3, consult path) stands. Prices still live only in
 `PRICES` (`web/src/lib/constants.ts`).
+
+## D-015 — Opportunity is the flagship map surface; analysis surfaces are mutually exclusive *(2026-07-09, owner delegated the call)*
+
+**Problem found in review (screenshot-verified):** the two D-013 surfaces as
+first shipped were unreadable and indistinguishable. Metro Gi* z-scores run
+to ~90, so a colour ramp capped at the 2.576 significance break saturated
+every urban cell into one red blanket; the SVM suitability ramp likewise
+painted a near-uniform green blanket; and because both toggles could stack,
+the later-drawn fill simply hid the other — toggling appeared to do nothing.
+
+**Choice, three parts:**
+
+1. **The flagship surface is `opportunity` = suitability / (1 + same-category
+   POIs in the cell)** — SVM-modelled suitability *discounted by existing
+   same-category presence*: "modelled suitable, currently unserved".
+   Computed in the `analytics_cells` view (no ETL rerun needed; the
+   competitor-count CASE mirrors `COMPETITOR_CATEGORY`). Only ~6% of cells
+   clear 0.5, so it renders as sparse emerald "build here" hexes that
+   visibly avoid competitor clusters — the product answer on one layer, and
+   the free tool's wow. **Default ON** on /analyze; the population
+   choropleth defaults OFF so the surface isn't muddied (both one tap away).
+2. **Gi\* hotspots stay as the secondary "market structure" view**, with a
+   ramp spanning the real z range (stops out to z≈45) so CBD cores grade
+   into suburban edges instead of blanketing — blue = significant cold spot
+   (gap), red = established cluster.
+3. **The two surfaces are mutually exclusive** (radio-style chips; tap the
+   active one to turn it off) — stacked translucent hex fills can only hide
+   each other.
+
+The raw suitability number still ships per site (`ScoredSite.model`) and in
+the report; opportunity is a *view-layer derivation*, deliberately simple
+enough to print: "suitability discounted by competitors already in the
+cell". For agglomeration verticals (restaurants benefit from clustering)
+the report should present hot+suitable cells as a valid alternative read —
+copy nuance for M3, not a formula change.

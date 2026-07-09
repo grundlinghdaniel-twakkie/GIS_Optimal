@@ -61,8 +61,29 @@ CREATE TABLE IF NOT EXISTS cartolith.analytics_models (
 
 -- Tile-friendly join of outputs + geometry + raw features (the MVT layer
 -- registry serves this view; GIST index on grid_cells.geom does the work).
+-- competitor_count: the business's own POI category count in the cell
+-- (mirrors handlers COMPETITOR_CATEGORY / etl VERTICAL_CATEGORY).
+-- opportunity (D-015, the flagship map surface): SVM suitability discounted
+-- by existing same-category presence — "modelled suitable, currently
+-- unserved". opportunity = suitability / (1 + competitor_count).
 CREATE OR REPLACE VIEW cartolith.analytics_cells AS
 SELECT ga.cell_id, ga.business, ga.gi_z, ga.gi_p, ga.hotspot_class,
-       ga.suitability, c.geom, c.aadt_mean, c.population
+       ga.suitability, c.geom, c.aadt_mean, c.population,
+       CASE ga.business
+           WHEN 'takeaway'   THEN c.n_fast_food
+           WHEN 'cafe'       THEN c.n_cafe
+           WHEN 'restaurant' THEN c.n_restaurant
+           WHEN 'fuel'       THEN c.n_fuel
+           WHEN 'ev'         THEN c.n_charging_station
+           ELSE 0
+       END AS competitor_count,
+       (ga.suitability / (1 + CASE ga.business
+           WHEN 'takeaway'   THEN c.n_fast_food
+           WHEN 'cafe'       THEN c.n_cafe
+           WHEN 'restaurant' THEN c.n_restaurant
+           WHEN 'fuel'       THEN c.n_fuel
+           WHEN 'ev'         THEN c.n_charging_station
+           ELSE 0
+       END))::real AS opportunity
 FROM cartolith.grid_analytics ga
 JOIN cartolith.grid_cells c USING (cell_id);

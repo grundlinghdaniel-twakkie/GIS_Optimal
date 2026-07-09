@@ -105,9 +105,10 @@ curl -s "localhost:3000/sites/?lat=-27.4698&lng=153.0251&business=takeaway&label
 ```
 
 Then open http://localhost:5173/analyze — searching Brisbane should show the
-**Live data** badge with real Pacific Motorway sites, and the
-**Gi\* Hotspots** / **SVM Suitability** layer toggles should paint hex
-surfaces over the city. With the DB stopped the
+**Live data** badge with real Pacific Motorway sites. The **Opportunity**
+layer (on by default — sparse emerald hexes: SVM-suitable cells nobody
+serves yet, D-015) and the **Gi\* Hotspots** layer (market structure,
+blue gap → red cluster) are mutually exclusive chips in the layers row. With the DB stopped the
 app degrades to the deterministic mock and shows **Sample data** instead of
 breaking (DECISIONS.md D-006) — the web app alone needs none of the above.
 

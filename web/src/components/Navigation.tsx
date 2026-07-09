@@ -24,6 +24,7 @@ export default function Navigation() {
 
   const links = [
     { href: '#product', label: 'Product' },
+    { href: '#method', label: 'Method' },
     { href: '#data', label: 'Data' },
     { href: '#pricing', label: 'Pricing' },
   ]

@@ -188,9 +188,16 @@ report (D-013 architecture, D-014 pricing). Fully local like everything else.
 - [x] Scoring API: `SITE_METRICS_SQL` LEFT-joins the containing cell;
       `ScoredSite.model` (optional) carries `suitability`, `hotspotZ`,
       `hotspotClass` — contract mirrored in web types + offline mock
-- [x] Web: "Gi* Hotspots" + "SVM Suitability" layer toggles with legends,
-      spatial-statistics block in the site detail panel, methodology copy
-      in report modal / landing / pricing
+- [x] Web: analysis surfaces on the map — **Opportunity** (flagship, D-015:
+      suitability discounted by same-category presence; default ON, sparse
+      "build here" hexes) + **Gi* Hotspots** (market structure, z-range
+      ramp), mutually exclusive radio chips with legends; spatial-statistics
+      block in the site detail panel; methodology copy in report modal /
+      landing / pricing. Screenshot-verified in-browser
+- [x] Landing polish to Placer benchmark: statistics-led hero (model chips
+      on the product card, hard-number trust row), **Methodology section**
+      (#method — Gi*/SVM/Pearson cards + data stats strip), Method nav
+      link, Opportunity-layer CTA copy; figures from `DATA_STATS` constants
 - [x] Pricing reframe (D-014): free GIS preview → $299 comprehensive suburb
       report → $399 Fuel & EV specialist report, via `PRICES` only
 - [ ] Report generation consumes `analytics_models` payloads (AUC, r values,

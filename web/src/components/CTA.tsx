@@ -15,8 +15,9 @@ export default function CTA() {
           already on the map.
         </h2>
         <p className="relative text-lg md:text-xl text-slate-300 mb-10 max-w-xl mx-auto">
-          Search any Australian suburb and see the ranked shortlist free —
-          no credit card, no sales call.
+          Search any Australian suburb and watch the Opportunity layer light up
+          the cells the model rates and nobody serves — free, no credit card,
+          no sales call.
         </p>
         <button
           onClick={() => navigate('/analyze')}

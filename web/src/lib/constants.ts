@@ -48,6 +48,16 @@ export const PRICES = {
   specialist: 399,
 } as const
 
+/** Headline data/model figures used in marketing copy (D-009: one source of
+ * truth). Update after a full ETL run changes them materially. */
+export const DATA_STATS = {
+  analysisCells: '25,000+',
+  trafficPoints: '70,760',
+  pois: '9,700+',
+  sa2Areas: 546,
+  svmAucRange: '0.94–0.98',
+} as const
+
 /** Free CARTO basemaps — keys are UI labels */
 export const BASEMAPS = {
   Dark: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
