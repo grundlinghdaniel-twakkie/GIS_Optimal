@@ -8,25 +8,26 @@ import { DATA_STATS } from '../lib/constants'
 
 const BRISBANE = { lat: -27.4698, lng: 153.0251 }
 
+// The product is Fuel & EV (D-016); other verticals are consultancy doors
 const VERTICAL_CHIPS = [
-  { icon: '🍔', label: 'Takeaway', locked: false },
-  { icon: '☕', label: 'Café', locked: false },
-  { icon: '🍽️', label: 'Restaurant', locked: false },
-  { icon: '⛽', label: 'Fuel', locked: true },
-  { icon: '⚡', label: 'EV Charging', locked: true },
+  { icon: '⚡', label: 'EV Charging', consult: false },
+  { icon: '⛽', label: 'Fuel', consult: false },
+  { icon: '🍔', label: 'Takeaway', consult: true },
+  { icon: '☕', label: 'Café', consult: true },
+  { icon: '🍽️', label: 'Restaurant', consult: true },
 ]
 
 /** Floating product preview — the same deterministic engine the hero map
  * uses, so the ranked list matches the glowing pins behind it. */
 function ProductCard() {
   const top = useMemo(
-    () => analyzeArea(BRISBANE.lat, BRISBANE.lng, 'takeaway', 'Brisbane').sites.slice(0, 3),
+    () => analyzeArea(BRISBANE.lat, BRISBANE.lng, 'ev', 'Brisbane').sites.slice(0, 3),
     [],
   )
   return (
     <div className="hidden lg:block absolute right-10 xl:right-20 top-1/2 -translate-y-1/2 w-[300px] rounded-2xl bg-slate-950/70 backdrop-blur-xl border border-white/10 shadow-2xl p-5 pointer-events-none select-none">
       <div className="flex items-center justify-between mb-4">
-        <p className="text-xs font-semibold text-slate-300">Top sites — Brisbane, QLD</p>
+        <p className="text-xs font-semibold text-slate-300">Top EV charging sites — Brisbane, QLD</p>
         <span className="flex items-center gap-1.5 text-[10px] text-emerald-300 font-semibold">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
           LIVE
@@ -59,7 +60,7 @@ function ProductCard() {
         ))}
       </div>
       <p className="mt-4 text-[10px] text-slate-500">
-        Takeaway · Gi* hotspots · SVM suitability · traffic · competition
+        EV charging · Gi* hotspots · OLS · SVM suitability · on-market listings
       </p>
     </div>
   )
@@ -77,7 +78,7 @@ export default function Hero() {
           <div className="inline-flex items-center gap-2 mb-8 px-4 py-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-sm font-medium text-emerald-300">
-              Site selection intelligence · Built for Australia
+              Fuel & EV site selection · Built for Australia
             </span>
           </div>
 
@@ -90,10 +91,11 @@ export default function Hero() {
           </h1>
 
           <p className="text-lg md:text-xl text-slate-300 leading-relaxed mb-9 max-w-2xl">
-            Cartolith runs a real spatial-statistics engine — Getis-Ord Gi*
-            hotspot analysis, SVM suitability modelling — over open Australian
-            data, and hands you the ranked shortlist for any suburb in seconds.
-            Site selection with the working shown, not a black-box panel.
+            Cartolith finds the optimal fuel and EV charging sites in any
+            Australian suburb — a real spatial-statistics engine (Getis-Ord
+            Gi*, OLS regression, SVM suitability) over traffic, demographics
+            and every existing station and charger, ranked against on-market
+            commercial listings you can actually acquire.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 mb-9">
@@ -119,17 +121,17 @@ export default function Hero() {
               <span
                 key={v.label}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border ${
-                  v.locked
-                    ? 'border-amber-300/25 bg-amber-400/5 text-amber-200/90'
-                    : 'border-white/10 bg-white/5 text-slate-300'
+                  v.consult
+                    ? 'border-white/10 bg-white/[0.03] text-slate-500'
+                    : 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200'
                 }`}
               >
-                <span>{v.icon}</span>
+                <span className={v.consult ? 'grayscale-[55%]' : ''}>{v.icon}</span>
                 {v.label}
-                {v.locked && <Lock size={10} className="text-amber-300/80" />}
+                {v.consult && <Lock size={10} className="text-slate-500" />}
               </span>
             ))}
-            <span className="text-xs text-slate-500 ml-1">Fuel & EV — our specialty</span>
+            <span className="text-xs text-slate-500 ml-1">Other verticals via consultancy</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-slate-400">

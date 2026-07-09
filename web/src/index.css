@@ -54,3 +54,9 @@ html {
 .dark-scroll::-webkit-scrollbar-track { background: transparent; }
 .dark-scroll::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 8px; }
 .dark-scroll::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+/* Active analysis-surface pill entrance (MapWidget, D-015 crispness) */
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}

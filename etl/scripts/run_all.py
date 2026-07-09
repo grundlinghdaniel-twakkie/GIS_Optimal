@@ -15,7 +15,9 @@ STEPS = [
     "check_db.py",
     "load_abs_population.py",
     "load_osm_pois.py",
+    "enrich_ev_chargers.py",
     "load_qld_traffic.py",
+    "load_listings.py",
     "compute_analytics.py",
 ]
 

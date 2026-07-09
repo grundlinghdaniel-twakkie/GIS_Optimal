@@ -19,11 +19,11 @@ const PLANS: {
     name: 'Free GIS preview',
     price: '$0',
     per: '',
-    description: 'Score any suburb in seconds',
+    description: 'Score any suburb for fuel & EV in seconds',
     features: [
-      'Takeaway, café & restaurant verticals',
-      'Ranked site shortlist on the map',
-      'Gi* hotspot & SVM suitability map layers',
+      'Fuel station & EV charging verticals',
+      'Ranked shortlist incl. on-market listings',
+      'Opportunity & Gi* hotspot map layers',
       'Population & competitor layers',
       'Unlimited searches',
     ],
@@ -32,7 +32,7 @@ const PLANS: {
     accent: 'standard',
   },
   {
-    name: 'Comprehensive GIS report',
+    name: 'Fuel & EV GIS report',
     price: `$${PRICES.report}`,
     per: '/suburb',
     description: 'The full spatial-statistics working, board-ready',
@@ -40,8 +40,9 @@ const PLANS: {
       'Everything in Free, plus:',
       'Getis-Ord Gi* hotspot & gap mapping',
       'SVM suitability modelling (cross-validated)',
-      'Pearson correlation analysis of site drivers',
-      'Every candidate: full criteria + revenue potential',
+      'OLS regression — ranked drivers, p-values',
+      'On-market listings scored & linked',
+      'DC-fast vs AC charger market split',
       'Methodology appendix · board-ready PDF',
     ],
     cta: 'Get a report',
@@ -50,21 +51,21 @@ const PLANS: {
     badge: 'The product',
   },
   {
-    name: 'Fuel & EV',
-    price: `$${PRICES.specialist}`,
-    per: '/suburb',
-    description: 'Our specialty — corridor & gap analysis',
+    name: 'Consultancy',
+    price: 'Custom',
+    per: '',
+    description: 'Every other vertical, and network-scale work',
     features: [
-      'Comprehensive GIS report, fuel/EV-tuned',
-      'Corridor gap analysis on real AADT',
-      'Gi* hotspots of every station & charger',
-      'SVM suitability on fuel/EV site drivers',
-      'Or consult with us for network projects',
+      'Takeaway, café, restaurant & any vertical',
+      'Same statistical engine, custom-modelled criteria',
+      'Fuel & EV portfolio and network rollouts',
+      'Analyst-prepared reports & walkthroughs',
+      'Site visits and shortlist validation',
     ],
-    cta: 'Get the Fuel & EV report',
-    ctaTo: '/analyze',
+    cta: 'Talk to us',
+    ctaTo: '/contact',
     accent: 'specialist',
-    badge: 'Specialist',
+    badge: 'Professional services',
   },
 ]
 
@@ -97,8 +98,9 @@ export default function Pricing() {
             Enterprise-grade GIS, a fraction of enterprise price.
           </h2>
           <p className="text-lg text-slate-400">
-            Preview free. Pay per suburb for the full spatial-statistics working —
-            not a $50k consulting engagement. Fuel & EV is where we go deep.
+            Fuel & EV site selection is the product — preview free, pay per
+            suburb for the full statistical working. Everything else is a
+            consultancy engagement.
           </p>
         </div>
 
@@ -144,11 +146,11 @@ export default function Pricing() {
         </div>
 
         <p className="text-center text-sm text-slate-500 mt-10">
-          Network or portfolio project?{' '}
+          Rolling out a charging network or fuel portfolio?{' '}
           <button onClick={() => navigate('/contact')} className="text-emerald-400 hover:text-emerald-300 font-medium">
             Talk to us
           </button>{' '}
-          — fuel and EV site selection is our specialty.
+          — high-capex sites, done properly, is exactly what we do.
         </p>
       </div>
     </section>

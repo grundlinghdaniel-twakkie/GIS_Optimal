@@ -63,4 +63,8 @@ export const SEARCH = {
   populationRadiusM: 1_000,
   competitionRadiusM: 500,
   accessibilityRadiusM: 400,
+  // Listings-as-candidates (D-017): on-market sites lead the shortlist
+  maxListingCandidates: 6,
+  /** Nearest counted road that can stand in for a listing's traffic figure */
+  listingTrafficRadiusM: 1_200,
 } as const;

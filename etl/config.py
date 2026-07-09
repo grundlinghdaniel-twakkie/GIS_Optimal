@@ -70,6 +70,33 @@ POI_CATEGORIES = {
     "charging_station": "charging_station",  # EV vertical (D-012)
 }
 
+# --- EV charger enrichment (D-018) -------------------------------------------
+# A charger is DC-fast if any of these OSM socket tags is present with a
+# count, or a *:output tag parses to >= DC_FAST_MIN_KW, or the name/brand
+# names a supercharger. Everything else with type1/type2 sockets or a lower
+# output is an AC destination post; otherwise unspecified.
+DC_FAST_SOCKET_TAGS = ("socket:chademo", "socket:ccs", "socket:type2_combo")
+AC_SOCKET_TAGS = ("socket:type2", "socket:type1", "socket:type2_cable")
+DC_FAST_MIN_KW = 50
+SUBCAT_DC_FAST = "dc_fast"
+SUBCAT_AC = "ac_destination"
+SUBCAT_UNSPECIFIED = "unspecified"
+
+# --- Commercial listings (D-017) ----------------------------------------------
+T_LISTINGS = f"{SCHEMA}.lease_listings"
+# CSV drop folder: any *.csv here is imported (columns documented in
+# load_listings.py). data/listings/sample_qld_commercial.csv ships as a
+# clearly-labelled demo set (source='sample') until a live feed is keyed.
+LISTINGS_DIR = REPO_ROOT / "data" / "listings"
+SRC_LISTING_SAMPLE = "sample"
+SRC_DOMAIN = "domain"
+# Domain Agents & Listings API (owner-gated key: NEEDED_FROM_YOU.md).
+# Verified 2026-07-09: https://developer.domain.com.au/docs/v1/apis/
+#   pkg_agents_listings/references/listings_detailedcommercialsearch/
+DOMAIN_API_KEY_ENV = "DOMAIN_API_KEY"
+DOMAIN_COMMERCIAL_SEARCH_URL = "https://api.domain.com.au/v1/listings/commercial/_search"
+DOMAIN_PAGE_SIZE = 100
+
 # --- Spatial analytics engine (D-013) ----------------------------------------
 T_GRID_CELLS = f"{SCHEMA}.grid_cells"
 T_GRID_ANALYTICS = f"{SCHEMA}.grid_analytics"

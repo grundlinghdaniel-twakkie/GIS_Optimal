@@ -2,7 +2,7 @@
 // foot-traffic panel; we sell published spatial statistics with the working
 // shown. Named methods, honest performance figures, plain-English answers.
 
-import { Flame, GitCompareArrows, BrainCircuit, BadgeCheck } from 'lucide-react'
+import { Flame, GitCompareArrows, BrainCircuit, LineChart, BadgeCheck } from 'lucide-react'
 import { DATA_STATS } from '../lib/constants'
 
 const METHODS = [
@@ -10,31 +10,39 @@ const METHODS = [
     icon: Flame,
     name: 'Getis-Ord Gi* hotspot analysis',
     since: 'Getis & Ord, 1992',
-    answers: 'Where is the market already clustered — and where are the statistically significant gaps?',
+    answers: 'Where are stations and chargers already clustered — and where are the statistically significant gaps?',
     detail:
-      'Every existing competitor, mapped onto a 1 km hexagon grid and tested for clustering at 90/95/99% confidence. Red is a saturated cluster; the cold cells on a busy corridor are the opening.',
+      'Every existing fuel station and EV charger, mapped onto a 1 km hexagon grid and tested for clustering at 90/95/99% confidence. Red is a saturated cluster; the cold cells on a busy corridor are the opening.',
   },
   {
     icon: BrainCircuit,
     name: 'SVM suitability modelling',
     since: 'Support Vector Machine, RBF kernel',
-    answers: 'Given traffic, population, income and road access — does this cell look like the places that already work?',
-    detail: `Trained on where your vertical actually operates today, cross-validated at AUC ${DATA_STATS.svmAucRange}. The Opportunity layer shows cells the model rates highly that nobody serves yet.`,
+    answers: 'Given traffic, population, income and road access — does this cell look like the sites that already work?',
+    detail: `Trained on where stations and chargers actually operate today, cross-validated at AUC ${DATA_STATS.svmAucRange}. The Opportunity layer shows cells the model rates highly that nobody serves yet.`,
+  },
+  {
+    icon: LineChart,
+    name: 'OLS regression',
+    since: 'Ordinary Least Squares, full inference',
+    answers: 'Which site drivers actually explain where the network is — coefficients, t statistics, p-values?',
+    detail:
+      "Ranked drivers with standardised betas and R² printed per vertical. Queensland's EV network shows R² = 0.17 against demand fundamentals — it doesn't follow demand yet. That gap is the first-mover case.",
   },
   {
     icon: GitCompareArrows,
     name: 'Pearson correlation analysis',
     since: 'r values, with p-values',
-    answers: 'Which factors actually move the needle for your vertical — and which are noise?',
+    answers: 'Which factors move together across the grid — and which are noise?',
     detail:
-      'The full correlation matrix between traffic, demographics and category presence is computed across the grid and printed in your report, so every weight in the score is defensible.',
+      'The full correlation matrix between traffic, demographics, station and charger presence is computed across the grid and printed in your report, so every number is defensible.',
   },
 ]
 
 const STATS = [
   { value: DATA_STATS.analysisCells, label: 'analysis cells (1 km hex grid)' },
   { value: DATA_STATS.trafficPoints, label: 'AADT traffic counts' },
-  { value: DATA_STATS.pois, label: 'competitor locations mapped' },
+  { value: DATA_STATS.stationsChargers, label: 'stations & chargers mapped (incl. DC-fast split)' },
   { value: DATA_STATS.svmAucRange, label: 'cross-validated model AUC' },
 ]
 
@@ -60,7 +68,7 @@ export default function Methodology() {
           </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6 mb-14">
+        <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-6 mb-14">
           {METHODS.map(m => (
             <div
               key={m.name}

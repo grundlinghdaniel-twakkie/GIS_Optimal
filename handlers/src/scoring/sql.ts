@@ -41,6 +41,38 @@ export const CANDIDATES_SQL = `
 `;
 
 /**
+ * On-market candidates (D-017): active commercial listings within the search
+ * radius become first-class scoreable sites — an optimal location you can
+ * actually acquire. Traffic comes from the nearest counted road point within
+ * listingTrafficRadiusM (0 when none — the score reflects that honestly).
+ * Params: $1 lng, $2 lat, $3 radius_m
+ */
+export const LISTING_CANDIDATES_SQL = `
+  WITH origin AS (
+    SELECT ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography AS g
+  )
+  SELECT l.id, l.address, l.suburb, l.property_type, l.rent_pa, l.area_sqm,
+         l.url, l.source,
+         ST_X(l.geom) AS lng, ST_Y(l.geom) AS lat,
+         ST_Distance(l.geom::geography, origin.g) AS dist_m,
+         COALESCE(t.aadt, 0) AS aadt, t.description
+  FROM cartolith.lease_listings l
+  CROSS JOIN origin
+  LEFT JOIN LATERAL (
+    SELECT tc.aadt, tc.description
+    FROM cartolith.traffic_counts tc
+    WHERE ST_DWithin(tc.geom::geography, l.geom::geography,
+                     ${SEARCH.listingTrafficRadiusM})
+    ORDER BY tc.geom <-> l.geom
+    LIMIT 1
+  ) t ON true
+  WHERE l.geom IS NOT NULL AND l.status = 'active'
+    AND ST_DWithin(l.geom::geography, origin.g, $3)
+  ORDER BY dist_m
+  LIMIT ${SEARCH.maxListingCandidates}
+`;
+
+/**
  * Score inputs for one candidate point.
  * population_1km: density-weighted residents within populationRadiusM,
  * apportioned by each SA2's intersection with the catchment circle.

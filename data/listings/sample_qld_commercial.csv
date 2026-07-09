@@ -1,0 +1,16 @@
+source,source_id,address,suburb,state,postcode,property_type,rent_pa,area_sqm,url,lat,lng,listed_at
+sample,demo-001,1963 Wynnum Rd,Tingalpa,QLD,4173,development land,,2450,,-27.47210,153.12310,2026-06-14
+sample,demo-002,760 Gympie Rd,Chermside,QLD,4032,retail/showroom,182000,1180,,-27.38490,153.03120,2026-06-02
+sample,demo-003,1442 Ipswich Rd,Rocklea,QLD,4106,service station,,3100,,-27.55080,153.00890,2026-05-27
+sample,demo-004,3342 Pacific Hwy,Springwood,QLD,4127,development land,,4200,,-27.61270,153.13160,2026-06-21
+sample,demo-005,215 Nudgee Rd,Hendra,QLD,4011,industrial,142000,2050,,-27.41530,153.06970,2026-06-09
+sample,demo-006,98 Anzac Ave,Redcliffe,QLD,4020,retail/showroom,96000,860,,-27.22740,153.10230,2026-07-01
+sample,demo-007,1180 Beaudesert Rd,Acacia Ridge,QLD,4110,service station,,2780,,-27.58230,153.02350,2026-05-19
+sample,demo-008,54 Brisbane Rd,Bundamba,QLD,4304,development land,,5100,,-27.60570,152.80870,2026-06-25
+sample,demo-009,2 Ferry Rd,Southport,QLD,4215,retail/showroom,225000,1450,,-27.97910,153.40260,2026-06-30
+sample,demo-010,388 Mulgrave Rd,Cairns,QLD,4870,service station,,2620,,-16.93830,145.75150,2026-06-11
+sample,demo-011,662 Ross River Rd,Kirwan,QLD,4817,development land,,3900,,-19.30170,146.72220,2026-07-03
+sample,demo-012,145 Morayfield Rd,Morayfield,QLD,4506,retail/showroom,118000,1640,,-27.10930,152.94900,2026-06-18
+sample,demo-013,801 Ann St,Fortitude Valley,QLD,4006,development land,,1850,,-27.45700,153.03400,2026-07-05
+sample,demo-014,45 Logan Rd,Woolloongabba,QLD,4102,service station,,2350,,-27.48900,153.03500,2026-06-28
+sample,demo-015,339 Coronation Dr,Milton,QLD,4064,retail/showroom,168000,1240,,-27.47400,153.00500,2026-07-02

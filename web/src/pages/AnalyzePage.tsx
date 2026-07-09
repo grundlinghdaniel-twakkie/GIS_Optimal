@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronDown, Download, Lock, Loader2, Check, Layers } from '
 import MapWidget, { type AnalysisSurface, type LayerToggles } from '../components/MapWidget'
 import SuburbSearch from '../components/SuburbSearch'
 import { Logo } from '../components/Navigation'
-import { FullReportModal, SpecialistModal, type ModalKind } from '../components/ReportModal'
+import { FullReportModal, ConsultancyModal, type ModalKind } from '../components/ReportModal'
 import { PRICES } from '../lib/constants'
 import { analyzeArea } from '../lib/scoring'
 import { fetchAnalysis, type DataState } from '../lib/provider'
@@ -108,9 +108,9 @@ export default function AnalyzePage() {
   const handleBusinessChange = (b: BusinessType) => {
     const option = BUSINESS_OPTIONS.find(o => o.value === b)!
     setDropdownOpen(false)
-    // Specialist verticals (fuel/EV) are locked in the free tool (D-012)
-    if (option.premium) {
-      setModal('specialist')
+    // Painted doors (D-016): non-fuel/EV verticals go to consultancy
+    if (option.tier === 'consult') {
+      setModal('consult')
       return
     }
     setBusinessType(b)
@@ -192,18 +192,18 @@ export default function AnalyzePage() {
                     onClick={() => handleBusinessChange(opt.value)}
                     className={`w-full px-4 py-3 text-left transition text-sm flex items-start gap-3 ${
                       businessType === opt.value ? 'bg-emerald-400/10' : ''
-                    } ${opt.premium ? 'opacity-75 hover:opacity-100 hover:bg-amber-400/5' : 'hover:bg-white/5'}`}
+                    } ${opt.tier === 'consult' ? 'opacity-60 hover:opacity-90 hover:bg-white/[0.03]' : 'hover:bg-white/5'}`}
                   >
-                    <span className={`text-lg ${opt.premium ? 'grayscale-[35%]' : ''}`}>{opt.icon}</span>
+                    <span className={`text-lg ${opt.tier === 'consult' ? 'grayscale-[55%]' : ''}`}>{opt.icon}</span>
                     <span className="flex-1 min-w-0">
-                      <span className={`font-medium flex items-center gap-2 ${opt.premium ? 'text-slate-300' : ''}`}>
+                      <span className={`font-medium flex items-center gap-2 ${opt.tier === 'consult' ? 'text-slate-400' : ''}`}>
                         {opt.label}
                         {businessType === opt.value && <Check size={13} className="text-emerald-400" />}
-                        {opt.premium && (
+                        {opt.tier === 'consult' && (
                           <span className="ml-auto flex items-center gap-1.5 shrink-0">
-                            <Lock size={11} className="text-amber-300" />
-                            <span className="text-[10px] font-bold text-amber-300 bg-amber-400/10 border border-amber-400/25 rounded-full px-2 py-0.5">
-                              ${PRICES.specialist}
+                            <Lock size={11} className="text-slate-400" />
+                            <span className="text-[10px] font-bold text-slate-300 bg-white/5 border border-white/15 rounded-full px-2 py-0.5">
+                              Consultancy
                             </span>
                           </span>
                         )}
@@ -214,8 +214,9 @@ export default function AnalyzePage() {
                 ))}
                 <div className="px-4 py-2.5 bg-slate-950/60 border-t border-white/5">
                   <p className="text-[11px] text-slate-500">
-                    <span className="text-amber-300">Fuel & EV</span> are our specialty —
-                    ${PRICES.specialist} full access, or consult with us for projects.
+                    <span className="text-emerald-300">Fuel & EV</span> is the product —
+                    free preview, ${PRICES.report} comprehensive report. Other
+                    verticals are professional consultancy engagements.
                   </p>
                 </div>
               </div>
@@ -257,7 +258,8 @@ export default function AnalyzePage() {
             ).map(l => (
               <button
                 key={l.key}
-                title={l.title}
+                title={dataState === 'live' ? l.title : 'Statistical surfaces cover QLD — search a Queensland suburb to see them'}
+                disabled={dataState !== 'live'}
                 onClick={() =>
                   setLayers(prev => ({
                     ...prev,
@@ -265,9 +267,11 @@ export default function AnalyzePage() {
                   }))
                 }
                 className={`px-2.5 py-1 rounded-full border transition ${
-                  layers.analysis === l.key
-                    ? 'bg-cyan-400/10 border-cyan-400/40 text-cyan-300'
-                    : 'bg-slate-800/60 border-white/10 text-slate-500'
+                  dataState !== 'live'
+                    ? 'bg-slate-800/40 border-white/5 text-slate-600 cursor-not-allowed'
+                    : layers.analysis === l.key
+                      ? 'bg-cyan-400/10 border-cyan-400/40 text-cyan-300'
+                      : 'bg-slate-800/60 border-white/10 text-slate-500'
                 }`}
               >
                 {l.label}
@@ -325,8 +329,15 @@ export default function AnalyzePage() {
                         {site.score}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500">
-                      {site.detail.aadt.toLocaleString()} veh/day · {site.detail.competitorsWithin500m} competitors
+                    <p className="text-xs text-slate-500 flex items-center gap-2">
+                      {site.listing && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-300 bg-amber-400/10 border border-amber-400/30 rounded-full px-1.5 py-px shrink-0">
+                          On market
+                        </span>
+                      )}
+                      <span>
+                        {site.detail.aadt.toLocaleString()} veh/day · {site.detail.competitorsWithin500m} competitors
+                      </span>
                     </p>
                   </button>
                 ))}
@@ -335,9 +346,10 @@ export default function AnalyzePage() {
               <div className="mt-4 p-4 bg-emerald-400/5 border border-emerald-400/20 rounded-xl">
                 <p className="text-xs text-emerald-300 font-semibold mb-1">Free GIS preview</p>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  You're seeing the overview. The ${PRICES.report} comprehensive GIS report
-                  covers the whole suburb: Getis-Ord Gi* hotspot mapping, SVM suitability
-                  modelling, correlation analysis, every candidate site — board-ready PDF.
+                  You're seeing the overview — on-market listings and corridor sites,
+                  ranked. The ${PRICES.report} comprehensive report adds the full
+                  statistical working: Gi* hotspot mapping, SVM suitability, OLS
+                  regression, correlation analysis — board-ready PDF.
                 </p>
                 <button
                   onClick={() => setModal('report')}
@@ -363,6 +375,37 @@ export default function AnalyzePage() {
               {selectedSite.score}
             </span>
           </div>
+
+          {/* On-market listing behind this site (D-017) */}
+          {selectedSite.listing && (
+            <div className="mb-4 p-3 rounded-xl bg-amber-400/5 border border-amber-400/25 text-xs space-y-1">
+              <p className="font-bold text-amber-300 uppercase tracking-wider text-[10px]">On market</p>
+              <p className="text-slate-200 font-medium">{selectedSite.listing.address}</p>
+              <p className="text-slate-400">
+                {[
+                  selectedSite.listing.propertyType,
+                  selectedSite.listing.areaSqm && `${selectedSite.listing.areaSqm.toLocaleString()} m²`,
+                  selectedSite.listing.rentPa && `$${selectedSite.listing.rentPa.toLocaleString()}/yr`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+              {selectedSite.listing.url ? (
+                <a
+                  href={selectedSite.listing.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-block text-amber-300 hover:text-amber-200 font-semibold"
+                >
+                  View listing →
+                </a>
+              ) : (
+                selectedSite.listing.source === 'sample' && (
+                  <p className="text-[10px] text-slate-500">Sample listing — live feed pending</p>
+                )
+              )}
+            </div>
+          )}
 
           <div className="space-y-3.5 mb-5">
             <CriteriaBar label="Traffic volume" value={selectedSite.criteria.traffic} />
@@ -421,7 +464,7 @@ export default function AnalyzePage() {
       {modal === 'report' && (
         <FullReportModal areaLabel={areaLabel} siteName={selectedSite?.name} onClose={() => setModal(null)} />
       )}
-      {modal === 'specialist' && <SpecialistModal onClose={() => setModal(null)} />}
+      {modal === 'consult' && <ConsultancyModal onClose={() => setModal(null)} />}
     </div>
   )
 }

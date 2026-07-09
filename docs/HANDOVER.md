@@ -2,7 +2,7 @@
 *Last updated: 2026-07-09. For developers and AI assistants continuing this work.*
 
 > Read order for a new session: [SPEC.md](SPEC.md) (what to build, live
-> checklist) → [DECISIONS.md](DECISIONS.md) (D-001…D-014, why everything is
+> checklist) → [DECISIONS.md](DECISIONS.md) (D-001…D-018, why everything is
 > the way it is — do not re-derive) → [NEEDED_FROM_YOU.md](NEEDED_FROM_YOU.md)
 > (owner-gated actions) → [ARCHITECTURE_AUDIT.md](ARCHITECTURE_AUDIT.md)
 > (full technical audit with prioritised recommendations) → this file
@@ -10,43 +10,48 @@
 
 ## What it is
 
-**Cartolith** — site selection intelligence for Australia, positioned as the
-Australia-first alternative to Placer.ai, built entirely on open Australian
-data (ABS Census, state AADT traffic counts, OSM) instead of foot-traffic
-panels. Users search any suburb, pick a business vertical, and get a ranked,
-scored shortlist of candidate sites on a live map.
+**Cartolith** — **fuel & EV charging site selection intelligence for
+Australia** (D-016), positioned as the Australia-first alternative to
+Placer.ai, built entirely on open Australian data (ABS Census, state AADT
+traffic counts, OSM) plus commercial listings, with a published
+spatial-statistics engine (Gi*, OLS, SVM, Pearson). Users search any suburb
+and get a ranked shortlist of sites — on-market listings first — on a live
+map. Other verticals are consultancy engagements.
 
 **GitHub**: `garaxer/spatial-cartolith` (primary) — mirrored to
 `grundlinghdaniel-twakkie/GIS_Optimal` (push `main`+`dev` to both when syncing)
 **Branches**: work on `dev`; `main` kept fast-forwarded to it
 **Target Domain**: TBD — placeholder `app.spatial-cartolith.example.com`
 **AWS Account**: `447259991240`, Region: `ap-southeast-2`
-**Status**: ✅ M1 + M2 + M2.5 (spatial analytics engine) complete — full
-stack runs locally on real QLD data with Gi*/SVM statistics under the map.
-🔶 Not deployed (M3 gates on owner actions: domain, Neon, Stripe).
+**Status**: ✅ M1 + M2 + M2.5 (spatial analytics engine) + **M2.6 (Fuel &
+EV pivot, D-016/D-017/D-018)** complete — the product is fuel & EV site
+selection: on-market listings scored as candidates, Gi*/OLS/SVM statistics
+under the map, other verticals behind consultancy doors.
+🔶 Not deployed (M3 gates on owner actions: domain, Neon, Stripe, Domain
+API key for live listings).
 **Constraint (owner, 2026-07-09)**: stays fully local (Docker PostGIS) until
 a later milestone; keep the README stand-up-from-nothing runbook current for
 colleagues; design toward easy ephemeral environments (DBs and other
 non-ephemeral resources stood up separately).
 
-### Verticals & pricing (D-011/D-012/D-014, owner-approved)
+### Verticals & pricing (D-016, owner decision 2026-07-09)
 
-Enterprise-report pricing (D-014, 2026-07-09) — Placer-style: the free tool
-is the preview, the comprehensive per-suburb GIS report is the product.
-Supersedes the $39/$99 tiers.
+**The product is Fuel & EV.** Supersedes the takeaway-hero framing
+(D-011/D-012) and the $299/$399 split (D-014).
 
 | Tier | Price | What |
 |------|-------|------|
-| Free GIS preview | $0 | Takeaway 🍔 / Café ☕ / Restaurant 🍽️ — unlimited searches, composite scores, population + competitor layers, **Gi\* hotspot & SVM suitability surfaces** |
-| Comprehensive GIS report | **$299 AUD /suburb** | Full spatial-statistics working: Gi\* hotspot & gap mapping, SVM suitability (cross-validated), Pearson correlation analysis, every candidate site, methodology appendix, board-ready PDF |
-| Fuel ⛽ & EV ⚡ specialist report | **$399 AUD /suburb** | Same, tuned to fuel/EV site drivers + corridor gap analysis on AADT — **or consult with us** (the consulting funnel) |
+| Free GIS preview | $0 | **EV ⚡ (default) & Fuel ⛽** — unlimited searches, ranked shortlist incl. on-market listings, Opportunity + Gi\* surfaces, population/competitor layers |
+| Fuel & EV comprehensive GIS report | **$399 AUD /suburb** | Full statistical working: Gi\* hotspot & gap mapping, SVM suitability (CV AUC printed), OLS regression (drivers, p-values), Pearson correlations, listings scored & linked, DC-fast vs AC split, board-ready PDF |
+| Consultancy | Custom | Takeaway 🍔 / Café ☕ / Restaurant 🍽️ (painted doors → `ConsultancyModal` → /contact) + fuel/EV network & portfolio work |
 
-- Hero self-serve vertical is **Takeaway** (AADT genuinely predicts drive-through).
-- **EV charging** is a first-class vertical: corridor/gap analysis (traffic 0.4,
-  competition 0.35 — fewer nearby chargers = stronger case).
+- **EV is the default vertical**: corridor/gap analysis (traffic 0.4,
+  competition 0.35 — fewer nearby chargers = stronger case); OLS shows the
+  QLD charger network is under-explained by demand (R²=0.17) — the
+  first-mover pitch.
 - All prices come from `web/src/lib/constants.ts` `PRICES` — never hard-code one.
-- Premium gating is **UI-only** until Stripe + accounts (M3); the API still
-  serves fuel/ev — known and accepted pre-revenue.
+- Gating is **UI-only** until Stripe + accounts (M3); the API still serves
+  every vertical — known and accepted pre-revenue.
 
 ## What shipped
 
@@ -160,6 +165,40 @@ Brisbane; handlers tsc + web prod build clean; map surfaces + landing
 screenshot-verified with Playwright (chromium, swiftshader flags — see
 Gotchas).
 
+### Milestone 2.6 (2026-07-09) — Fuel & EV pivot (D-016/D-017/D-018)
+
+- **Product**: EV (default) + Fuel unlocked, first in every list; takeaway/
+  café/restaurant are greyed **consultancy painted doors** (`tier:
+  'consult'` on `BUSINESS_OPTIONS`) opening `ConsultancyModal` → /contact.
+  One price: **$399/suburb** (`PRICES.report`; the `specialist` key is
+  gone).
+- **Listings as candidates (D-017)**: `load_listings.py` imports
+  `data/listings/*.csv` (12-site sample seed in repo, `source='sample'`)
+  and, when `DOMAIN_API_KEY` is set, Domain commercial search (buy+lease,
+  QLD). `LISTING_CANDIDATES_SQL` leads the `/sites` shortlist (nearest
+  counted road ≤1.2 km supplies AADT); corridor points fill the rest.
+  Contract: `ScoredSite.listing` (address/type/rent/area/url/source) in
+  API + web + mock; gold "On market" badges, marker rings + $ tag,
+  detail-panel listing box with "View listing →" when a URL exists.
+- **OLS regression (D-018)**: per-vertical coefficients/SE/t/p +
+  standardised betas + R² in `analytics_models` (`kind='ols'`). EV R²=0.166
+  vs fuel 0.42 — print it, it's the pitch.
+- **DC-fast split (D-018)**: `enrich_ev_chargers.py` classifies chargers
+  from stored OSM tags (121 DC-fast / 16 AC / 99 unspecified of 236) into
+  `pois.subcategory`; `grid_cells.n_dc_fast` aggregated; in the
+  correlation matrix, deliberately NOT an EV model feature (label subset).
+- **Map crispness**: animated active-surface pill (top centre) names the
+  layer on every switch; emerald outlines on opportunity ≥ 0.6 cells;
+  analysis chips disabled with an explanatory tooltip when data state is
+  'sample' (outside QLD coverage — this was why "nothing changed" when
+  toggling layers over non-QLD searches).
+- **Landing**: fuel/EV hero + EV product card, 4-method Methodology (OLS
+  card added), pricing Free / $399 report / Consultancy, refocused copy.
+- Schema: `db/init/004_fuel_ev.sql` (idempotent ALTERs; compute_analytics
+  applies 003 + 004). ETL order: check_db → abs → osm →
+  **enrich_ev_chargers** → traffic → **load_listings** → compute_analytics
+  (run_all.py updated).
+
 ## Architecture
 
 ```
@@ -220,9 +259,11 @@ curl "localhost:3000/sites/?lat=-27.4698&lng=153.0251&business=takeaway&label=Br
 | Constants (no magic strings) | `etl/config.py`, `handlers/src/config/index.ts`, `web/src/lib/constants.ts` (incl. `PRICES`) |
 | Tile service | `handlers/src/tiles/{registry,mvt}.ts`, `routes/tiles.ts` |
 | Scoring | `handlers/src/scoring/sql.ts` (pure SQL builders), `routes/sites.ts` |
-| Spatial analytics (D-013) | `etl/scripts/compute_analytics.py` (Gi*/SVM/Pearson), `db/init/003_analytics.sql`, analytics constants in `etl/config.py`, map layers in `web/src/components/MapWidget.tsx` |
+| Spatial analytics (D-013/D-018) | `etl/scripts/compute_analytics.py` (Gi*/SVM/OLS/Pearson), `db/init/003_analytics.sql` + `004_fuel_ev.sql`, analytics constants in `etl/config.py`, map layers in `web/src/components/MapWidget.tsx` |
+| Listings (D-017) | `etl/scripts/load_listings.py` (CSV + Domain client), `data/listings/`, `LISTING_CANDIDATES_SQL` in `handlers/src/scoring/sql.ts` |
+| EV enrichment (D-018) | `etl/scripts/enrich_ev_chargers.py` (DC-fast rules in `etl/config.py`) |
 | Provider seam | `web/src/lib/provider.ts` (coalescing + mock fallback) |
-| Modals | `web/src/components/ReportModal.tsx` ($299 report + $399 specialist) |
+| Modals | `web/src/components/ReportModal.tsx` ($399 Fuel & EV report + ConsultancyModal) |
 
 ## Known issues / remaining tail (see SPEC 2.x unchecked)
 - `yarn lint` broken — ESLint 10 flat-config template issue (inherited).

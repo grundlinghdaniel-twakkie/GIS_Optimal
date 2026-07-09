@@ -25,6 +25,18 @@ export interface SiteModel {
   hotspotClass: string;
 }
 
+/** An on-market commercial listing behind a candidate site (D-017). */
+export interface SiteListing {
+  address: string;
+  suburb?: string;
+  propertyType?: string;
+  rentPa?: number;
+  areaSqm?: number;
+  url?: string;
+  /** 'sample' = demo seed data; 'domain' = live feed */
+  source: string;
+}
+
 export interface ScoredSite {
   id: string;
   lng: number;
@@ -38,6 +50,7 @@ export interface ScoredSite {
     competitorsWithin500m: number;
   };
   model?: SiteModel;
+  listing?: SiteListing;
 }
 
 export interface AnalysisResult {

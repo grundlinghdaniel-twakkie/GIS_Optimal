@@ -45,12 +45,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import config as cfg  # noqa: E402
 from db import connect  # noqa: E402
 
-SCHEMA_SQL = cfg.REPO_ROOT / "db" / "init" / "003_analytics.sql"
+SCHEMA_FILES = [
+    cfg.REPO_ROOT / "db" / "init" / "003_analytics.sql",
+    cfg.REPO_ROOT / "db" / "init" / "004_fuel_ev.sql",
+]
 
 POI_COLS = [f"n_{c}" for c in cfg.POI_CATEGORIES]  # n_fast_food … n_charging_station
 
-# Feature set for correlations + SVM (POI counts appended per use)
+# Feature set for correlations + SVM/OLS (POI counts appended per use)
 BASE_FEATURES = ["aadt_mean", "population", "median_income", "road_sections"]
+# DC-fast is a subset of n_charging_station (D-018) — kept out of POI_COLS so
+# it never leaks into the EV models; reported in correlations and payloads.
+EXTRA_COLS = ["n_dc_fast"]
 
 
 # --------------------------------------------------------------- SQL stages
@@ -88,13 +94,18 @@ AGG_TRAFFIC_SQL = f"""
 
 AGG_POIS_SQL = f"""
     UPDATE {cfg.T_GRID_CELLS} c
-    SET {", ".join(f"n_{cat} = a.n_{cat}" for cat in cfg.POI_CATEGORIES)}
+    SET {", ".join(f"n_{cat} = a.n_{cat}" for cat in cfg.POI_CATEGORIES)},
+        n_dc_fast = a.n_dc_fast
     FROM (
         SELECT g.cell_id,
                {", ".join(
                    f"COUNT(*) FILTER (WHERE p.category = '{cat}')::int AS n_{cat}"
                    for cat in cfg.POI_CATEGORIES
-               )}
+               )},
+               COUNT(*) FILTER (
+                   WHERE p.category = 'charging_station'
+                     AND p.subcategory = '{cfg.SUBCAT_DC_FAST}'
+               )::int AS n_dc_fast
         FROM {cfg.T_GRID_CELLS} g
         JOIN {cfg.T_POIS} p ON ST_Contains(g.geom, p.geom)
         GROUP BY g.cell_id
@@ -119,7 +130,7 @@ FETCH_CELLS_SQL = f"""
            ST_X(ST_Transform(centroid, 3857)) AS x,
            ST_Y(ST_Transform(centroid, 3857)) AS y,
            aadt_mean, population, median_income, road_sections,
-           {", ".join(POI_COLS)}
+           {", ".join(POI_COLS + EXTRA_COLS)}
     FROM {cfg.T_GRID_CELLS}
     ORDER BY cell_id
 """
@@ -133,7 +144,8 @@ UPSERT_MODEL_SQL = f"""
 
 
 def ensure_schema(conn) -> None:
-    conn.execute(SCHEMA_SQL.read_text())
+    for path in SCHEMA_FILES:
+        conn.execute(path.read_text())
 
 
 def rebuild_grid(conn) -> int:
@@ -304,9 +316,61 @@ def svm_suitability(
     return prob, meta
 
 
+def ols_regression(
+    X: np.ndarray, y: np.ndarray, feature_names: list[str]
+) -> dict:
+    """Ordinary Least Squares with full inference — the classic multivariate
+    "use the other variables to determine the fourth" analysis.
+
+    Fits log1p(target count) on the same leakage-guarded features as the SVM
+    and reports, per coefficient: estimate, standard error, t statistic,
+    two-tailed p (Student's t, n−k dof), and the standardised beta (coef ×
+    σx/σy) so the report can rank drivers on a common scale. R²/adjusted R²
+    describe fit. Aggregate-level (1 km cells), stated honestly in copy.
+    """
+    n = y.size
+    Xc = np.column_stack([np.ones(n), X])
+    k = Xc.shape[1]
+    dof = n - k
+    beta, *_ = np.linalg.lstsq(Xc, y, rcond=None)
+    resid = y - Xc @ beta
+    rss = float(resid @ resid)
+    tss = float(((y - y.mean()) ** 2).sum())
+    r2 = 1.0 - rss / tss if tss > 0 else 0.0
+    adj_r2 = 1.0 - (1.0 - r2) * (n - 1) / dof
+    sigma2 = rss / dof
+    cov = sigma2 * np.linalg.inv(Xc.T @ Xc)
+    se = np.sqrt(np.diag(cov))
+    t = np.divide(beta, se, out=np.zeros_like(beta), where=se > 0)
+    p = 2.0 * stats.t.sf(np.abs(t), dof)
+    sy = float(y.std())
+    coefficients = []
+    for i, name in enumerate(["intercept"] + feature_names):
+        std_beta = (
+            float(beta[i]) * float(Xc[:, i].std()) / sy
+            if i > 0 and sy > 0 else None
+        )
+        coefficients.append({
+            "name": name,
+            "coef": round(float(beta[i]), 6),
+            "se": round(float(se[i]), 6),
+            "t": round(float(t[i]), 3),
+            "p": float(p[i]),
+            "std_beta": round(std_beta, 4) if std_beta is not None else None,
+        })
+    return {
+        "model": "ols",
+        "target": "log1p(competitor count per cell)",
+        "n": int(n),
+        "r2": round(r2, 4),
+        "adj_r2": round(adj_r2, 4),
+        "coefficients": coefficients,
+    }
+
+
 def correlation_matrix(cells: dict[str, np.ndarray]) -> dict:
     """Pearson r + two-tailed p for every feature pair, across all cells."""
-    variables = BASE_FEATURES + POI_COLS
+    variables = BASE_FEATURES + POI_COLS + EXTRA_COLS
     pairs = []
     for i, a in enumerate(variables):
         for b in variables[i + 1:]:
@@ -363,6 +427,7 @@ def main() -> None:
             X, names = feature_matrix(cells, target_col)
             y = counts > 0
             prob, svm_meta = svm_suitability(X, y, names)
+            ols_meta = ols_regression(X, np.log1p(counts), names)
 
             write_business(conn, business, cells["cell_id"], z, p, classes, prob)
             hotspot_meta = {
@@ -376,12 +441,15 @@ def main() -> None:
                             (business, "hotspot", json.dumps(hotspot_meta)))
                 cur.execute(UPSERT_MODEL_SQL,
                             (business, "svm", json.dumps(svm_meta)))
+                cur.execute(UPSERT_MODEL_SQL,
+                            (business, "ols", json.dumps(ols_meta)))
             conn.commit()
             print(
                 f"  {business:<11} Gi*: {n_hot} hot / {n_cold} cold cells · "
                 f"SVM AUC {svm_meta['cv_auc_mean']:.3f}"
                 f"±{svm_meta['cv_auc_std']:.3f} "
-                f"({svm_meta['n_positive']} positives)"
+                f"({svm_meta['n_positive']} positives) · "
+                f"OLS R²={ols_meta['r2']:.3f}"
             )
 
         corr = correlation_matrix(cells)

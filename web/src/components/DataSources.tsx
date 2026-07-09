@@ -5,14 +5,14 @@ const SOURCES = [
   { name: 'ABS Census 2021', detail: 'Population, income & vehicle ownership by SA2' },
   { name: 'State traffic counts', detail: 'AADT from QLD Transport & Main Roads, expanding nationally' },
   { name: 'OpenStreetMap', detail: 'Competitor fuel stations, road network & access' },
-  { name: 'Commercial listings', detail: 'Sites actually on the market, scored as they list' },
+  { name: 'Commercial listings', detail: 'On-market sites scored as ranked candidates (sample set live; Domain feed pending key)' },
 ]
 
 const COMPARISON: { point: string; cartolith: string | true; others: string | false }[] = [
   { point: 'Built for Australia', cartolith: true, others: 'US-first, AU as an afterthought' },
-  { point: 'Vertical-tuned scoring (takeaway → EV charging)', cartolith: true, others: 'Generic retail averages' },
+  { point: 'Fuel & EV-tuned scoring — corridor & gap analysis', cartolith: true, others: 'Generic retail averages' },
   { point: 'Free first analysis', cartolith: true, others: false },
-  { point: 'Published spatial statistics (Gi*, SVM), shown working', cartolith: true, others: 'Black-box panel data' },
+  { point: 'Published spatial statistics (Gi*, OLS, SVM), shown working', cartolith: true, others: 'Black-box panel data' },
   { point: 'Comprehensive GIS report', cartolith: `$${PRICES.report}, instant`, others: 'Enterprise contract, weeks' },
 ]
 

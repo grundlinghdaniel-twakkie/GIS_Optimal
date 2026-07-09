@@ -1,13 +1,15 @@
 # Cartolith
 
-**Fuel site selection intelligence for Australia.** Search any suburb, get a
-scored, ranked shortlist of candidate fuel sites — traffic volume (AADT),
-demographics (ABS Census), competition density and accessibility — on a live
-MapLibre map, backed by a real spatial-statistics engine: **Getis-Ord Gi\***
-hotspot analysis, **Pearson correlation** and **SVM suitability modelling**
-over a 1 km analysis grid (DECISIONS.md D-013). Positioned as the
-Australia-first alternative to US enterprise tools like Placer.ai; sold as a
-$299/$399 comprehensive per-suburb GIS report (D-014).
+**Fuel & EV charging site selection intelligence for Australia** (D-016).
+Search any suburb, get a scored, ranked shortlist of candidate sites — with
+**on-market commercial listings as first-class candidates** (D-017) — from
+traffic volume (AADT), demographics (ABS Census), competition density and
+accessibility, on a live MapLibre map. Backed by a real spatial-statistics
+engine: **Getis-Ord Gi\*** hotspot analysis, **OLS regression**, **SVM
+suitability modelling** and **Pearson correlation** over a 1 km analysis
+grid (D-013/D-018). Positioned as the Australia-first alternative to US
+enterprise tools like Placer.ai; sold as a $399 per-suburb comprehensive
+GIS report, with other verticals served via consultancy.
 
 > New to this repo? Read [docs/SPEC.md](docs/SPEC.md) — product spec and the
 > live build checklist — then [docs/HANDOVER.md](docs/HANDOVER.md) for
@@ -75,9 +77,12 @@ Or step by step (what `run_all.py` runs):
 python scripts/check_db.py             # sanity: connects, prints PostGIS version
 python scripts/load_abs_population.py  # 546 QLD SA2 polygons + Census 2021 pop/income
 python scripts/load_osm_pois.py        # ~10k competitor POIs (5 categories incl. fuel, EV)
+python scripts/enrich_ev_chargers.py   # DC-fast vs AC chargers from stored OSM tags (D-018)
 python scripts/load_qld_traffic.py     # 70k TMR AADT points
-python scripts/compute_analytics.py    # spatial stats (D-013): ~25k-cell hex grid,
-                                       # Gi* hotspots, SVM suitability, correlations (~1 min)
+python scripts/load_listings.py        # commercial listings: CSV drop folder +
+                                       # Domain API when DOMAIN_API_KEY is set (D-017)
+python scripts/compute_analytics.py    # spatial stats (D-013/D-018): ~25k-cell hex grid,
+                                       # Gi* hotspots, SVM suitability, OLS, correlations (~1 min)
 ```
 
 Loaders are idempotent (re-run any time) and cache downloads in `data/raw/`;
@@ -101,7 +106,8 @@ corepack yarn workspace web dev        # Vite on :5173
 curl -sI localhost:3000/tiles/population/10/947/593 | head -1   # HTTP 200, MVT
 curl -sI localhost:3000/tiles/analytics/10/947/593 | head -1    # HTTP 200, hex surfaces
 curl -s "localhost:3000/sites/?lat=-27.4698&lng=153.0251&business=takeaway&label=Brisbane" | head -c 300
-# each site should include a "model" block: SVM suitability + Gi* hotspot class
+# sites should include a "model" block (SVM/Gi*) and the first ones a
+# "listing" block (on-market candidates, D-017)
 ```
 
 Then open http://localhost:5173/analyze — searching Brisbane should show the

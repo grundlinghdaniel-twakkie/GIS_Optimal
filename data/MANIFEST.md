@@ -13,6 +13,9 @@ national; going national = re-running loaders per state (SPEC.md M4).
 | Census 2021 population & income (G01/G02) | `population_areas.population, median_income` | `load_abs_population.py` | DataPack zip `abs.gov.au/census/find-census-data/datapacks/download/2021_GCP_SA2_for_{STATE}_short-header.zip` (~13MB/state), cached in `data/raw/abs/` | CC BY 4.0 | Never (Census 2026 → new `source`) |
 | Competitor POIs (fast_food, cafe, restaurant, fuel) | `pois` | `load_osm_pois.py` | OSM Overpass (`overpass-api.de`), per-category query within state area; responses cached in `data/raw/osm/` | ODbL — **attribute "© OpenStreetMap contributors"** (done in web footer/map attribution) | Monthly (delete cache file to force refetch) |
 | QLD road location & traffic (AADT) | `traffic_counts` | `load_qld_traffic.py` | data.qld.gov.au dataset `road-location-and-traffic-data` CSV (10m interval points; sampled to 1 per 500m), cached in `data/raw/qld_traffic/` | CC BY 4.0 (QLD Govt / TMR) | Yearly (new CSV URL → update `etl/config.py`) |
+| EV charger subcategory (DC-fast vs AC) | `pois.subcategory` | `enrich_ev_chargers.py` | Derived from OSM tags already stored in `pois.raw` (sockets, output kW, supercharger naming) — no fetch (D-018) | ODbL (derived) | After each OSM refresh |
+| Commercial listings — sample seed | `lease_listings` | `load_listings.py` | `data/listings/sample_qld_commercial.csv` (in repo, `source='sample'`, clearly labelled in UI) | n/a (synthetic demo) | Manual |
+| Commercial listings — Domain API | `lease_listings` | `load_listings.py` | `POST api.domain.com.au/v1/listings/commercial/_search` (buy+lease, QLD) — runs when `DOMAIN_API_KEY` set (D-017) | Domain API ToS — review at signup | Weekly once keyed |
 
 ## Known-good but not yet ingested
 
@@ -21,7 +24,16 @@ national; going national = re-running loaders per state (SPEC.md M4).
 | QLD realtime fuel prices (`fuelpricesqld.com.au` API) | Realtime layer (M4), fuel-station ground truth | Owner signup/token — NEEDED_FROM_YOU.md |
 | NSW FuelCheck API | Go-national fuel | Owner signup |
 | NSW/VIC AADT equivalents | Go-national traffic | M4 |
-| Commercial listings | "Available locations" (M4) | Owner decision on source |
+| Grid hosting capacity (Energex/Ergon) | EV feasibility moat — a site with traffic but no feeder headroom is not viable (audit §9) | Licence review, M4 |
+
+## Evaluated and rejected (2026-07-09)
+
+- **QLD EV registrations by geography** — the data.qld.gov.au vehicle
+  registrations "by Suburb" resource has no fuel-type column; no open QLD
+  dataset provides EV counts by postcode/suburb. Revisit if TMR publishes
+  one under the Zero Emission Vehicle strategy (D-018).
+- **Scraping realestate.com.au / commercial portals** — ToS violation; not
+  doing it. Domain's official API is the sanctioned path (D-017).
 
 ## Unreachable from this environment (2026-07-07)
 

@@ -1,7 +1,7 @@
-// Paywall modals (D-012/D-014): the comprehensive suburb GIS report for
-// self-serve verticals, and the Fuel & EV specialist report with a consulting
-// path. Enterprise pricing (Placer-style) — the free tool is the preview, the
-// report is the product. Purchase buttons are wired to Stripe in Milestone 3.
+// Paywall modals (D-014/D-016): the Fuel & EV comprehensive suburb GIS
+// report (the product — free tool is the preview), and the consultancy
+// painted door for every other vertical. Purchase buttons are wired to
+// Stripe in Milestone 3.
 
 import { useNavigate } from 'react-router-dom'
 import {
@@ -12,7 +12,6 @@ import {
   Swords,
   CornerUpRight,
   Landmark,
-  Zap,
   Lock,
   Check,
   Sparkles,
@@ -21,7 +20,7 @@ import {
 import { PRICES } from '../lib/constants'
 import { scoreColor } from '../lib/sites'
 
-export type ModalKind = 'report' | 'specialist' | null
+export type ModalKind = 'report' | 'consult' | null
 
 /* ---------------------------------------------------------------- helpers */
 
@@ -75,15 +74,16 @@ function ModalShell({ onClose, children }: { onClose: () => void; children: Reac
   )
 }
 
-/* ------------------------------------- comprehensive suburb GIS report */
+/* -------------------------- Fuel & EV comprehensive suburb GIS report */
 
 const REPORT_INCLUDES = [
   'Getis-Ord Gi* hotspot & gap mapping',
   'SVM suitability surface (cross-validated)',
-  'Pearson correlation analysis of site drivers',
-  'Every candidate site, full criteria breakdown',
-  'Competitor clusters & category gaps (500m)',
-  'Traffic & income overlays unlocked',
+  'OLS regression — ranked site drivers, p-values',
+  'Pearson correlation analysis',
+  'On-market listings scored as candidate sites',
+  'DC-fast vs AC destination charger split (EV)',
+  'Corridor gap analysis on real AADT',
   'Methodology & data provenance appendix',
   'Board-ready PDF, delivered instantly',
 ]
@@ -105,7 +105,7 @@ export function FullReportModal({
             <FileDown size={22} className="text-slate-950" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-white leading-tight">Comprehensive GIS report</h2>
+            <h2 className="text-xl font-bold text-white leading-tight">Fuel & EV comprehensive GIS report</h2>
             <p className="text-sm text-slate-400">{siteName ?? areaLabel} — full suburb analysis</p>
           </div>
         </div>
@@ -134,9 +134,9 @@ export function FullReportModal({
 
         <p className="text-xs text-slate-500 leading-relaxed mb-5">
           Built on published spatial statistics — Getis-Ord Gi* hotspot analysis,
-          Pearson correlation and RBF-kernel Support Vector Machine suitability
+          OLS regression, Pearson correlation and RBF-kernel SVM suitability
           modelling over a 1&nbsp;km analysis grid of open Australian data. Model
-          performance (cross-validated AUC) is printed in every report.
+          performance (cross-validated AUC, R²) is printed in every report.
         </p>
 
         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 mb-6">
@@ -171,74 +171,67 @@ export function FullReportModal({
   )
 }
 
-/* ------------------------------------- Fuel & EV specialist GIS report */
+/* ---------------------------------- consultancy painted door (D-016) */
 
-const SPECIALIST_INCLUDES = [
-  'Corridor gap analysis on real AADT data',
-  'Gi* hotspot & coldspot mapping of every existing station and charger',
-  'SVM suitability surface tuned to fuel/EV site drivers',
-  'Full criteria + correlation analysis for every candidate',
-  'Specialist PDF report + analyst walkthrough',
-  'Priority email support',
+const CONSULT_INCLUDES = [
+  'The same spatial-statistics engine — Gi*, OLS, SVM, correlation',
+  'Custom-modelled criteria weights for your vertical',
+  'Analyst-prepared report and walkthrough',
+  'Portfolio and multi-site comparisons',
+  'Site visits and shortlist validation on request',
 ]
 
-export function SpecialistModal({ onClose }: { onClose: () => void }) {
+export function ConsultancyModal({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
   return (
     <ModalShell onClose={onClose}>
       <div className="p-8">
         <div className="flex items-center gap-4 mb-2">
-          <div className="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 flex items-center justify-center shadow-lg shadow-amber-500/25">
-            <Zap size={22} className="text-slate-950" />
+          <div className="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br from-slate-200 to-slate-400 flex items-center justify-center shadow-lg shadow-slate-500/25">
+            <CalendarClock size={22} className="text-slate-950" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-white leading-tight">Fuel & EV site intelligence</h2>
-            <p className="text-sm text-amber-300/90 font-medium">Our specialty — high-capex sites, done properly</p>
+            <h2 className="text-xl font-bold text-white leading-tight">Consultancy engagement</h2>
+            <p className="text-sm text-slate-300 font-medium">Takeaway, café, restaurant & every other vertical</p>
           </div>
         </div>
 
         <p className="text-sm text-slate-400 leading-relaxed my-5">
-          Fuel and EV charging decisions are corridor plays: vehicle flows, gap
-          analysis and access, not foot traffic. Cartolith runs Getis-Ord Gi*
-          hotspot analysis and SVM suitability modelling over real state
-          traffic counts and every existing station and charger in the network.
+          Our self-serve product is focused on fuel and EV charging — the
+          verticals our traffic data predicts best. For other business types we
+          run the same statistical engine as a professional engagement, with
+          criteria modelled specifically for your business.
         </p>
 
         <ul className="space-y-2.5 mb-6">
-          {SPECIALIST_INCLUDES.map(item => (
+          {CONSULT_INCLUDES.map(item => (
             <li key={item} className="flex items-start gap-2.5 text-[13px] text-slate-300">
-              <Check size={14} className="text-amber-300 shrink-0 mt-0.5" />
+              <Check size={14} className="text-emerald-400 shrink-0 mt-0.5" />
               {item}
             </li>
           ))}
         </ul>
 
-        <div className="flex items-end justify-between mb-5">
-          <div>
-            <p className="text-3xl font-bold text-white leading-none">
-              ${PRICES.specialist} <span className="text-sm font-medium text-slate-400">AUD</span>
-            </p>
-            <p className="text-xs text-slate-500 mt-1">Comprehensive GIS report · per suburb · fuel & EV</p>
-          </div>
-        </div>
-
-        <button className="w-full py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-full font-bold transition">
-          Get the Fuel & EV report — ${PRICES.specialist}
-        </button>
-
-        <div className="flex items-center gap-3 my-4">
-          <div className="flex-1 h-px bg-white/10" />
-          <span className="text-[11px] text-slate-500 uppercase tracking-wider">or</span>
-          <div className="flex-1 h-px bg-white/10" />
-        </div>
-
         <button
           onClick={() => navigate('/contact')}
-          className="w-full py-3 rounded-full border border-white/15 hover:border-amber-300/50 hover:bg-white/5 text-white text-sm font-semibold transition flex items-center justify-center gap-2"
+          className="w-full py-3.5 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-full font-bold transition flex items-center justify-center gap-2"
         >
-          <CalendarClock size={15} className="text-amber-300" />
-          Consult with us — network & portfolio projects
+          <CalendarClock size={16} />
+          Contact us — scope your engagement
         </button>
+        <button
+          onClick={onClose}
+          className="w-full py-3 text-slate-500 hover:text-slate-300 text-sm transition"
+        >
+          Back to Fuel & EV analysis
+        </button>
+
+        <p className="text-[11px] text-slate-500 text-center mt-2">
+          Building a fuel or EV network?{' '}
+          <button onClick={() => navigate('/contact')} className="text-amber-300 hover:text-amber-200 font-medium">
+            Talk to us about portfolio work
+          </button>
+        </p>
       </div>
     </ModalShell>
   )

@@ -142,6 +142,22 @@ export default function MapWidget({
               'fill-outline-color': 'rgba(52, 211, 153, 0.25)',
             }}
           />
+          {/* Crisp borders on build-ready cells so the surface pops */}
+          <Layer
+            id="opportunity-outline"
+            type="line"
+            source-layer={TILE_LAYERS.analytics.sourceLayer}
+            filter={[
+              'all',
+              ['==', ['get', 'business'], business],
+              ['>=', ['coalesce', ['get', 'opportunity'], 0], 0.6],
+            ]}
+            layout={{ visibility: layers.analysis === 'opportunity' ? 'visible' : 'none' }}
+            paint={{
+              'line-color': 'rgba(110, 231, 183, 0.85)',
+              'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.5, 13, 1.6],
+            }}
+          />
           {/* Getis-Ord Gi* market structure — diverging, spanning the real
               z range (metro cores reach z≈90, so a ramp capped at the 2.576
               significance break saturates into a blanket; these stops keep
@@ -210,15 +226,27 @@ export default function MapWidget({
                 className="w-10 h-10 rounded-full border-[3px] flex items-center justify-center text-slate-950 font-bold text-xs shadow-xl transition-transform group-hover:scale-110"
                 style={{
                   backgroundColor: scoreColor(site.score),
-                  borderColor: site.id === selectedId ? '#ffffff' : 'rgba(2,6,23,0.55)',
+                  // On-market listings get a gold ring (D-017)
+                  borderColor:
+                    site.id === selectedId
+                      ? '#ffffff'
+                      : site.listing
+                        ? '#fcd34d'
+                        : 'rgba(2,6,23,0.55)',
                   transform: site.id === selectedId ? 'scale(1.22)' : undefined,
                   boxShadow: `0 0 20px ${scoreColor(site.score)}55`,
                 }}
               >
                 {site.score}
               </div>
+              {site.listing && (
+                <span className="absolute -top-1.5 -right-1.5 text-[8px] font-black bg-amber-300 text-slate-950 rounded-full px-1 py-px shadow">
+                  $
+                </span>
+              )}
               <div className="absolute bottom-12 left-1/2 -translate-x-1/2 bg-slate-900 border border-white/10 text-white text-xs px-2.5 py-1 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
                 {site.name}
+                {site.listing && <span className="text-amber-300 font-semibold"> · on market</span>}
               </div>
             </div>
           </Marker>
@@ -260,6 +288,29 @@ export default function MapWidget({
         )}
       </Map>
 
+      {/* Active analysis surface pill — unmissable feedback that a layer
+          switch actually changed the map (D-015 crispness) */}
+      {layers.analysis !== 'none' && (
+        <div
+          key={`${layers.analysis}-${business}`}
+          className="absolute top-[76px] left-1/2 -translate-x-1/2 z-10 flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-950/85 backdrop-blur border border-cyan-400/30 shadow-xl animate-[fadeSlide_.45s_ease]"
+        >
+          <span
+            className={`w-2 h-2 rounded-full ${
+              layers.analysis === 'opportunity' ? 'bg-emerald-400' : 'bg-red-400'
+            }`}
+          />
+          <span className="text-xs font-semibold text-white">
+            {layers.analysis === 'opportunity' ? 'Opportunity surface' : 'Gi* market structure'}
+          </span>
+          <span className="text-[11px] text-slate-400 hidden sm:inline">
+            {layers.analysis === 'opportunity'
+              ? 'SVM-suitable cells nobody serves — build here'
+              : 'blue gap → red competitor cluster'}
+          </span>
+        </div>
+      )}
+
       {/* Basemap switcher */}
       <div className="absolute bottom-[172px] right-4 flex flex-col gap-0 rounded-xl overflow-hidden border border-white/10 bg-slate-900/85 backdrop-blur text-xs">
         {(Object.keys(BASEMAPS) as BasemapKey[]).map(key => (
@@ -288,6 +339,12 @@ export default function MapWidget({
             <span className="text-slate-300">{item.label}</span>
           </div>
         ))}
+        {sites.some(s => s.listing) && (
+          <div className="flex items-center gap-2 mt-2 pt-2 border-t border-white/10">
+            <span className="w-2.5 h-2.5 rounded-full border-2 border-amber-300 bg-slate-800" />
+            <span className="text-slate-300">On-market listing</span>
+          </div>
+        )}
         {layers.competitors && (
           <div className="flex items-center gap-2 mt-2 pt-2 border-t border-white/10">
             <span className="w-2.5 h-2.5 rounded-full bg-red-400/90" />

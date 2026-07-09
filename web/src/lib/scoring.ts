@@ -3,7 +3,7 @@
 // Milestone 2). When the PostGIS-backed API ships, analyzeArea becomes a
 // fetch call and nothing else in the app changes.
 
-import type { AnalysisResult, BusinessType, ScoredSite, SiteCriteria, SiteModel } from './sites'
+import type { AnalysisResult, BusinessType, ScoredSite, SiteCriteria, SiteListing, SiteModel } from './sites'
 
 // Mulberry32 — tiny seedable PRNG so the same suburb always yields the same
 // sites (feels like real data, survives re-renders and revisits).
@@ -107,5 +107,22 @@ export function analyzeArea(
   }
 
   sites.sort((a, b) => b.score - a.score)
+
+  // Mirror the live API's listings-as-candidates behaviour (D-017): a couple
+  // of the shortlisted sites are flagged as on-market sample listings so the
+  // offline demo exercises the same UI.
+  const listingTypes = ['development land', 'retail/showroom', 'service station']
+  sites.slice(1, 3).forEach((site, i) => {
+    const listing: SiteListing = {
+      address: `${120 + Math.round(rand() * 800)} ${['Station Rd', 'Main St', 'Enterprise Dr'][i % 3]}`,
+      suburb: label,
+      propertyType: listingTypes[Math.floor(rand() * listingTypes.length)],
+      areaSqm: 900 + Math.round(rand() * 3000),
+      source: 'sample',
+    }
+    site.listing = listing
+    site.name = `${listing.address}, ${label}`
+  })
+
   return { area: { label, lat, lng }, business, sites, generatedAt: new Date().toISOString() }
 }

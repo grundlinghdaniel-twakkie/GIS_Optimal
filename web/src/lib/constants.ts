@@ -38,14 +38,12 @@ export const API_TIMEOUT_MS = 15_000
 export const MAP_ATTRIBUTION =
   '© OpenStreetMap contributors · ABS Census 2021 · © State of Queensland (TMR)'
 
-/** Pricing (AUD) — single source of truth for every price shown (D-014).
- * Enterprise-grade GIS reports, Placer-style: the free tool is the preview;
- * the product is the comprehensive per-suburb GIS report. */
+/** Pricing (AUD) — single source of truth for every price shown
+ * (D-014/D-016). The product is the Fuel & EV comprehensive suburb GIS
+ * report; other verticals are consultancy engagements (custom pricing). */
 export const PRICES = {
-  /** Comprehensive suburb GIS report — self-serve verticals */
-  report: 299,
-  /** Fuel & EV specialist report: corridor + gap analysis, grid-ready */
-  specialist: 399,
+  /** Fuel & EV comprehensive suburb GIS report — one price, both verticals */
+  report: 399,
 } as const
 
 /** Headline data/model figures used in marketing copy (D-009: one source of
@@ -56,6 +54,8 @@ export const DATA_STATS = {
   pois: '9,700+',
   sa2Areas: 546,
   svmAucRange: '0.94–0.98',
+  /** OSM fuel stations + EV chargers (D-018 splits chargers DC-fast vs AC) */
+  stationsChargers: '1,956',
 } as const
 
 /** Free CARTO basemaps — keys are UI labels */

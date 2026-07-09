@@ -5,7 +5,7 @@ const FEATURES = [
   {
     icon: Car,
     title: 'Traffic volume (AADT)',
-    description: 'Annual average daily traffic from state government counters — the #1 predictor of drive-through and roadside revenue.',
+    description: 'Annual average daily traffic from state government counters — the #1 predictor of fuel and EV charging site performance.',
   },
   {
     icon: Users,
@@ -20,7 +20,7 @@ const FEATURES = [
   {
     icon: CornerUpRight,
     title: 'Access & turn-in',
-    description: 'Road network density, corner positions and ease of entry — the details that make or break a roadside business.',
+    description: 'Road network density, corner positions and ease of entry — the details that make or break a fuel or charging site.',
   },
   {
     icon: TrendingUp,
@@ -39,13 +39,13 @@ const STEPS = [
     icon: Search,
     num: '01',
     title: 'Search any suburb',
-    desc: 'Type a suburb anywhere in Australia. We pull every viable candidate site in the area.',
+    desc: 'Type a suburb anywhere in Australia. We pull on-market listings and every viable corridor site in the area.',
   },
   {
     icon: Cpu,
     num: '02',
     title: 'We run the spatial statistics',
-    desc: 'Getis-Ord Gi* hotspot analysis, SVM suitability modelling and multi-criteria scoring across traffic, demographics, competition and access — weighted for your business type.',
+    desc: 'Getis-Ord Gi* hotspot analysis, SVM suitability modelling and multi-criteria scoring across traffic, demographics, competition and access — weighted for fuel and EV site drivers.',
   },
   {
     icon: FileDown,
@@ -87,8 +87,9 @@ export default function Features() {
           </h2>
           <p className="text-lg text-slate-400 mb-16 max-w-2xl">
             Generic location tools average across every industry. Cartolith weights
-            each criterion the way your vertical actually behaves — QSR lives on
-            drive-by traffic, cafés on local density, fuel on both.
+            each criterion the way high-capex sites actually behave — fuel lives on
+            corridor capture, EV charging on corridor gaps the network hasn't
+            reached yet.
           </p>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
             {FEATURES.map(f => (

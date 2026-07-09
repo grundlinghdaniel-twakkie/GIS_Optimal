@@ -1,9 +1,14 @@
 import { FastifyInstance } from "fastify";
 import { DATA_STATE_HEADER } from "../config";
 import { getPool } from "../db";
-import { CANDIDATES_SQL, SITE_METRICS_SQL } from "../scoring/sql";
+import {
+  CANDIDATES_SQL,
+  LISTING_CANDIDATES_SQL,
+  SITE_METRICS_SQL,
+} from "../scoring/sql";
 import {
   AnalysisResult,
+  SiteListing,
   bearingDeg,
   criteriaFromMetrics,
   scoreSite,
@@ -32,6 +37,26 @@ interface CandidateRow {
   dist_m: number;
 }
 
+interface ListingRow extends CandidateRow {
+  address: string;
+  suburb: string | null;
+  property_type: string | null;
+  rent_pa: string | null; // pg NUMERIC arrives as string
+  area_sqm: string | null;
+  url: string | null;
+  source: string;
+}
+
+/** Internal shape scored by the shared metrics query below. */
+interface Candidate {
+  id: string;
+  lng: number;
+  lat: number;
+  aadt: number;
+  name: string;
+  listing?: SiteListing;
+}
+
 export default async function sites(app: FastifyInstance) {
   app.get<{ Querystring: SitesQuery }>("/", async (req, reply) => {
     const lat = Number(req.query.lat);
@@ -50,10 +75,40 @@ export default async function sites(app: FastifyInstance) {
 
     try {
       const pool = getPool();
-      const { rows: candidates } = await pool.query<CandidateRow>(
-        CANDIDATES_SQL,
-        [lng, lat, radiusKm * 1000]
-      );
+      // On-market listings lead the shortlist (D-017); high-AADT corridor
+      // points fill the remaining candidate slots.
+      const [{ rows: listingRows }, { rows: corridorRows }] = await Promise.all([
+        pool.query<ListingRow>(LISTING_CANDIDATES_SQL, [lng, lat, radiusKm * 1000]),
+        pool.query<CandidateRow>(CANDIDATES_SQL, [lng, lat, radiusKm * 1000]),
+      ]);
+
+      const candidates: Candidate[] = [
+        ...listingRows.map((l) => ({
+          id: `listing-${l.id}`,
+          lng: l.lng,
+          lat: l.lat,
+          aadt: l.aadt,
+          name: l.suburb ? `${l.address}, ${l.suburb}` : l.address,
+          listing: {
+            address: l.address,
+            suburb: l.suburb ?? undefined,
+            propertyType: l.property_type ?? undefined,
+            rentPa: l.rent_pa != null ? Number(l.rent_pa) : undefined,
+            areaSqm: l.area_sqm != null ? Number(l.area_sqm) : undefined,
+            url: l.url ?? undefined,
+            source: l.source,
+          },
+        })),
+        ...corridorRows
+          .slice(0, Math.max(0, SEARCH.maxCandidates - listingRows.length))
+          .map((c, i) => ({
+            id: `qld-${c.id}`,
+            lng: c.lng,
+            lat: c.lat,
+            aadt: c.aadt,
+            name: siteName(i, c.dist_m, bearingDeg(lat, lng, c.lat, c.lng), c.description),
+          })),
+      ];
 
       if (candidates.length === 0) {
         // Outside data coverage (currently QLD): tell the client so it can
@@ -69,7 +124,7 @@ export default async function sites(app: FastifyInstance) {
       }
 
       const sites = await Promise.all(
-        candidates.map(async (c, i) => {
+        candidates.map(async (c) => {
           const { rows } = await pool.query(SITE_METRICS_SQL, [
             c.lng,
             c.lat,
@@ -84,10 +139,10 @@ export default async function sites(app: FastifyInstance) {
             roads400m: m.roads_400m,
           });
           return {
-            id: `qld-${c.id}`,
+            id: c.id,
             lng: c.lng,
             lat: c.lat,
-            name: siteName(i, c.dist_m, bearingDeg(lat, lng, c.lat, c.lng), c.description),
+            name: c.name,
             ...scoreSite(business, criteria),
             criteria,
             detail: {
@@ -103,6 +158,7 @@ export default async function sites(app: FastifyInstance) {
                 hotspotClass: m.hotspot_class as string,
               },
             }),
+            ...(c.listing && { listing: c.listing }),
           };
         })
       );

@@ -15,7 +15,7 @@ items are ordered by when they gate a milestone. Tick and note details inline.*
 - [ ] **Confirm AWS account** `447259991240` / `ap-southeast-2` is the deploy
       target, and that you're OK with a ~AU$5/mo idle budget. I'll add a
       billing alarm at deploy time — tell me the alert email.
-- [ ] **Stripe account** (when you want the $39 report and $99 Fuel & EV tier live): needs your ABN
+- [ ] **Stripe account** (when you want the $399 Fuel & EV report live, D-016): needs your ABN
       and bank details at https://dashboard.stripe.com. I only ever need the
       restricted API keys + a Payment Link — never your login.
 
@@ -27,10 +27,15 @@ items are ordered by when they gate a milestone. Tick and note details inline.*
       GitHub secret `QLD_FUEL_TOKEN`. Unlocks the realtime-prices layer.
 - [ ] **NSW FuelCheck API key**: register at https://api.nsw.gov.au (free) →
       `NSW_FUEL_KEY`. Unlocks NSW prices when we go national.
-- [ ] **Commercial listings decision**: there is no free listings API. Options:
-      (a) start with manual CSV drops from agents you know — zero risk, works
-      day one; (b) I review Domain Commercial API terms and you apply for
-      access if acceptable. Say which.
+- [ ] **Domain API key** *(now gates the live listings feed, D-017 — the
+      pipeline is built and waiting)*: sign up free at
+      https://developer.domain.com.au, create a project with the
+      **Agents & Listings** package, and drop the key into `.env` /
+      GitHub secret `DOMAIN_API_KEY`. `load_listings.py` then pulls live QLD
+      commercial listings (buy + lease) automatically; until then the
+      12-site sample CSV demos the flow. Manual CSV drops from agents you
+      know also work today — format documented in `load_listings.py`.
+      Later: agent referral/commission links hang off `listing.url`.
 
 ## Standing / anytime
 

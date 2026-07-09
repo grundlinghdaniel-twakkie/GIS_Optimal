@@ -14,7 +14,7 @@ const BRISBANE = { lat: -27.4698, lng: 153.0251 }
 
 export default function HeroMap() {
   const mapRef = useRef<MapRef>(null)
-  const sites = useMemo(() => analyzeArea(BRISBANE.lat, BRISBANE.lng, 'takeaway', 'Brisbane').sites, [])
+  const sites = useMemo(() => analyzeArea(BRISBANE.lat, BRISBANE.lng, 'ev', 'Brisbane').sites, [])
 
   // Slow camera drift — subtle life without stealing attention
   useEffect(() => {

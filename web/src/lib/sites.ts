@@ -26,6 +26,18 @@ export interface SiteModel {
   hotspotClass: string
 }
 
+/** An on-market commercial listing behind a candidate site (D-017). */
+export interface SiteListing {
+  address: string
+  suburb?: string
+  propertyType?: string
+  rentPa?: number
+  areaSqm?: number
+  url?: string
+  /** 'sample' = demo seed data; 'domain' = live feed */
+  source: string
+}
+
 export interface ScoredSite {
   id: string
   lng: number
@@ -42,6 +54,7 @@ export interface ScoredSite {
     competitorsWithin500m: number
   }
   model?: SiteModel
+  listing?: SiteListing
 }
 
 export interface AnalysisResult {
@@ -57,20 +70,22 @@ export interface BusinessOption {
   label: string
   icon: string
   description: string
-  /** Specialist tier (D-012/D-014): locked in the free tool — specialist report or consult */
-  premium: boolean
+  /** D-016: 'core' = the Fuel & EV product (free preview + $399 report);
+   * 'consult' = painted door — professional consultancy engagement only */
+  tier: 'core' | 'consult'
 }
 
 export const BUSINESS_OPTIONS: BusinessOption[] = [
-  // Hero vertical first (DECISIONS.md D-011)
-  { value: 'takeaway', label: 'Takeaway', icon: '🍔', description: 'Drive-through & roadside food', premium: false },
-  { value: 'cafe', label: 'Café', icon: '☕', description: 'Coffee shop or café', premium: false },
-  { value: 'restaurant', label: 'Restaurant', icon: '🍽️', description: 'Sit-down dining', premium: false },
-  { value: 'fuel', label: 'Fuel Station', icon: '⛽', description: 'Petrol/diesel with convenience store', premium: true },
-  { value: 'ev', label: 'EV Charging', icon: '⚡', description: 'Charging hubs & corridor gap analysis', premium: true },
+  // The product (DECISIONS.md D-016): fuel & EV site selection, done deeply
+  { value: 'ev', label: 'EV Charging', icon: '⚡', description: 'Charging hubs, corridor & gap analysis', tier: 'core' },
+  { value: 'fuel', label: 'Fuel Station', icon: '⛽', description: 'Petrol/diesel with convenience store', tier: 'core' },
+  // Painted doors — other verticals via consultancy (D-016)
+  { value: 'takeaway', label: 'Takeaway', icon: '🍔', description: 'Drive-through & roadside food', tier: 'consult' },
+  { value: 'cafe', label: 'Café', icon: '☕', description: 'Coffee shop or café', tier: 'consult' },
+  { value: 'restaurant', label: 'Restaurant', icon: '🍽️', description: 'Sit-down dining', tier: 'consult' },
 ]
 
-export const DEFAULT_BUSINESS: BusinessType = 'takeaway'
+export const DEFAULT_BUSINESS: BusinessType = 'ev'
 
 /** Maps a vertical to the competitor POI category on the map layer */
 export const COMPETITOR_CATEGORY: Record<BusinessType, string> = {

@@ -11,7 +11,10 @@ it). [NEEDED_FROM_YOU.md](NEEDED_FROM_YOU.md) — actions only the owner can do.
 **Cartolith** — site selection intelligence for Australia.
 The Placer.ai of the AU market, but focused, affordable, and built on open
 Australian data (ABS Census, state traffic counts) instead of US foot-traffic
-panels. Hero self-serve vertical: **Takeaway** (D-011 — the eatery segment
+panels. **The product is Fuel & EV charging site selection** (D-016 —
+supersedes the takeaway-hero framing below): free GIS preview, $399/suburb
+comprehensive report, consultancy for every other vertical. Historical
+framing: hero self-serve vertical was **Takeaway** (D-011 — the eatery segment
 our AADT data genuinely predicts); café and restaurant alongside. **Fuel &
 EV charging** are the $99 specialist tier and consulting flagship (D-012 —
 EV placement in Australia is a corridor/gap problem, exactly what AADT
@@ -23,7 +26,7 @@ measures). Verticals are config, not code (D-010).
 |---|---|---|
 | Region | US-first | Australia-first |
 | Data | Mobile foot traffic panel | ABS Census + state AADT traffic + competitor mapping |
-| Price | Enterprise ($$$) | Free GIS preview → $299 comprehensive suburb report → $399 Fuel & EV → consulting (D-014) |
+| Price | Enterprise ($$$) | Free GIS preview → $399 Fuel & EV suburb report → consultancy for other verticals (D-016) |
 | Focus | Every retail vertical | Fuel site selection, done deeply |
 | Method | Foot-traffic panel (black box) | Published spatial statistics — Getis-Ord Gi*, Pearson correlation, SVM suitability — working shown (D-013) |
 
@@ -41,7 +44,7 @@ What Placer sells, our equivalent, and where it lands:
 | Available properties | "Realtime available locations" — commercial listings feed | M4 |
 | Live/near-live signals | Realtime fuel prices (QLD/NSW government APIs) — a signal Placer doesn't have | M4 |
 | Portfolio compare | N-site side-by-side comparison | M4 |
-| Reports | $299 comprehensive suburb GIS report via Stripe ($399 Fuel & EV) | M3 |
+| Reports | $399 Fuel & EV comprehensive suburb GIS report via Stripe (D-016) | M3 |
 | Site-suitability modelling | Gi* hotspots + SVM suitability surfaces (D-013) | **M2.5** |
 
 ## Brand
@@ -205,10 +208,41 @@ report (D-013 architecture, D-014 pricing). Fully local like everything else.
 - [ ] Unit tests: Gi* formula against a hand-computed fixture, hotspot
       classes, SVM feature builder (leakage guard)
 
+### 2.11 Fuel & EV pivot — "M2.6" *(owner-directed, shipped 2026-07-09)*
+
+**Goal:** Fuel & EV site selection IS the product (D-016); optimal sites are
+on-market listings (D-017); the engine gains OLS and charger-market depth
+(D-018). Other verticals become consultancy painted doors.
+
+- [x] Product pivot: EV (default) + Fuel unlocked and first in the dropdown;
+      takeaway/café/restaurant greyed "Consultancy" doors → ConsultancyModal
+      → /contact; single report price **$399/suburb** via `PRICES`
+- [x] Listings pipeline: `db/init/004_fuel_ev.sql` (+url/status),
+      `load_listings.py` (CSV drop folder + Domain commercial API client
+      gated on `DOMAIN_API_KEY`), 12-site sample seed (flagged `sample`)
+- [x] Listings-as-candidates: `LISTING_CANDIDATES_SQL` leads the `/sites`
+      shortlist (traffic from nearest counted road ≤1.2km); corridor points
+      fill remaining slots; `ScoredSite.listing` contract in API + web +
+      mock; gold "On market" badges, marker rings, detail-panel listing box
+- [x] OLS regression per vertical: coefficients/SE/t/p, standardised betas,
+      R²/adj-R² in `analytics_models` (EV R²=0.166 — the first-mover stat)
+- [x] EV charger depth: `enrich_ev_chargers.py` DC-fast vs AC destination
+      from stored OSM tags (121/16/99 of 236); `grid_cells.n_dc_fast`;
+      correlation matrix extended
+- [x] Map crispness: active-surface pill (animated, names the layer on
+      switch), emerald outlines on build-ready opportunity cells, analysis
+      chips disabled with explanation outside QLD coverage (sample data)
+- [x] Landing refocus: fuel/EV hero + EV product card, 4-method Methodology
+      (adds OLS), pricing tiers Free / **$399 Fuel & EV report** /
+      Consultancy (custom), features & comparison copy
+- [ ] Owner: Domain API key (free developer signup) → live listings feed
+      (NEEDED_FROM_YOU); agent-referral links once live
+- [ ] Grid hosting-capacity layer (Energex/Ergon) — next EV data moat (M4)
+
 ## Milestone 3 — Deploy & monetise *(cheap, then paid)*
 
-**Goal:** live site on a real domain at near-zero idle cost; the $299
-comprehensive GIS report purchasable ($399 Fuel & EV, D-014). Owner
+**Goal:** live site on a real domain at near-zero idle cost; the $399
+Fuel & EV comprehensive GIS report purchasable (D-016). Owner
 prerequisites in NEEDED_FROM_YOU.md gate this milestone.
 
 - [ ] Neon project (free tier, PostGIS) as prod DB (D-005); run ETL against it
@@ -220,7 +254,7 @@ prerequisites in NEEDED_FROM_YOU.md gate this milestone.
 - [ ] Cost guardrails: AWS budget alarm, CloudFront cache-hit monitoring;
       target < AU$5/mo idle (S3 pennies + Route53 US$0.50 + Lambda/CF free
       tiers + Neon $0)
-- [ ] Stripe step 1: Payment Link for $299 report ($399 Fuel & EV), email delivery (D-008/D-014)
+- [ ] Stripe step 1: Payment Link for the $399 Fuel & EV report, email delivery (D-008/D-016)
 - [ ] PDF report generation (server-side; puppeteer-core or react-pdf — decide
       in DECISIONS.md when started)
 - [ ] Stripe step 2: Checkout + webhook → in-app unlock

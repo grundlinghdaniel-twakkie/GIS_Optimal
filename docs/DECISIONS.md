@@ -336,3 +336,62 @@ enough to print: "suitability discounted by competitors already in the
 cell". For agglomeration verticals (restaurants benefit from clustering)
 the report should present hot+suitable cells as a valid alternative read —
 copy nuance for M3, not a formula change.
+
+## D-016 — Product pivot: Fuel & EV are the product; every other vertical is a consultancy door *(2026-07-09, owner decision)*
+
+**Choice:** the self-serve product is **fuel station and EV charging site
+selection** — the two verticals our AADT-centric data genuinely predicts and
+where a $399 report is cheap against the capex. Fuel & EV are **unlocked**
+in the free tool (default vertical: EV) with one report price:
+**$399 AUD/suburb for the comprehensive GIS report, both verticals** ("same
+costing"). Takeaway/café/restaurant flip to **painted doors**: greyed in the
+dropdown with a "Consultancy" pill opening `ConsultancyModal` — a
+professional contact-us engagement running the same statistical engine with
+custom-modelled criteria. This inverts D-011/D-012's takeaway-hero framing
+and replaces D-014's $299/$399 split with a single $399 price; the
+consultancy funnel from D-012 remains the third tier (custom pricing).
+`PRICES` in `web/src/lib/constants.ts` stays the only price source;
+`BusinessOption.premium` became `tier: 'core' | 'consult'`.
+
+## D-017 — On-market listings are candidate sites *(2026-07-09, owner-directed)*
+
+**Choice:** optimal locations should be places you can actually acquire.
+`cartolith.lease_listings` (schema since day one, now + `url`/`status`) is
+populated by `etl/scripts/load_listings.py` from two sources: **(a)** a CSV
+drop folder `data/listings/*.csv` (documented columns; ships with
+`sample_qld_commercial.csv`, 12 clearly-flagged `source='sample'` demo
+sites), and **(b)** the **Domain Agents & Listings API** —
+`POST https://api.domain.com.au/v1/listings/commercial/_search` (endpoint
+verified 2026-07-09) — which runs only when `DOMAIN_API_KEY` is set (free
+developer signup, **owner action** in NEEDED_FROM_YOU.md; also the future
+agent-referral/commission hook Gaz flagged). `/sites` now runs
+`LISTING_CANDIDATES_SQL` first — active listings in radius, traffic from the
+nearest counted road within 1.2 km — and corridor points fill the remaining
+slots. Listings carry a `ScoredSite.listing` block (address, type, rent,
+area, url, source) rendered as gold "On market" badges/rings, with sample
+data labelled as such. No open AU commercial-listings feed exists
+(researched; realestate.com.au scraping is a ToS violation — not doing it).
+
+## D-018 — Analytics depth for fuel & EV: OLS regression + DC-fast split *(2026-07-09)*
+
+**Choice:** two engine additions, both precomputed (D-013 pattern):
+
+1. **OLS regression per vertical** (`ols_regression` in
+   compute_analytics.py): log1p(competitor count) on the leakage-guarded
+   feature set; coefficients with SE/t/two-tailed p, standardised betas for
+   driver ranking, R²/adjusted R²; stored as `analytics_models.kind='ols'`.
+   First run: R² 0.42–0.58 for mature categories and **0.166 for EV** —
+   Queensland's charger network is not yet explained by demand
+   fundamentals, which is the first-mover argument printed in the report.
+2. **DC-fast vs AC destination charger split**
+   (`etl/scripts/enrich_ev_chargers.py`): derived from the OSM tags already
+   stored in `pois.raw` (CHAdeMO/CCS sockets, `*:output` ≥ 50 kW,
+   supercharger naming) into `pois.subcategory` — first run: 121 DC-fast /
+   16 AC / 99 unspecified of 236. Aggregated per cell (`n_dc_fast`), kept
+   **out** of EV model features (subset of the target — leakage), reported
+   in correlations and report copy.
+
+**Evaluated and rejected:** QLD open data has no EV-registrations-by-
+geography dataset (the by-suburb registrations resource has no fuel-type
+column — checked 2026-07-09). Revisit if TMR publishes one; grid
+hosting-capacity maps (audit §9) remain the next EV data moat, owner-gated.
