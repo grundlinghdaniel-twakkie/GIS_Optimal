@@ -51,8 +51,8 @@ export const LISTING_CANDIDATES_SQL = `
   WITH origin AS (
     SELECT ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography AS g
   )
-  SELECT l.id, l.address, l.suburb, l.property_type, l.rent_pa, l.area_sqm,
-         l.url, l.source,
+  SELECT l.id, l.address, l.suburb, l.property_type, l.listing_type,
+         l.rent_pa, l.area_sqm, l.url, l.source,
          ST_X(l.geom) AS lng, ST_Y(l.geom) AS lat,
          ST_Distance(l.geom::geography, origin.g) AS dist_m,
          COALESCE(t.aadt, 0) AS aadt, t.description

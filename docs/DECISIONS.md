@@ -395,3 +395,37 @@ data labelled as such. No open AU commercial-listings feed exists
 geography dataset (the by-suburb registrations resource has no fuel-type
 column — checked 2026-07-09). Revisit if TMR publishes one; grid
 hosting-capacity maps (audit §9) remain the next EV data moat, owner-gated.
+
+## D-019 — Interactive analysis: live priorities, inspectable cells, advertised listings, one consult door *(2026-07-09, owner-directed)*
+
+Four owner review asks, resolved together:
+
+1. **Listings advertise themselves.** `lease_listings.listing_type`
+   (sale|lease|rent) flows end-to-end (CSV column, Domain client maps
+   buy→sale / lease→lease, contract `SiteListing.listingType`). The map
+   popup for an on-market site now leads with a **For sale / For lease /
+   For rent** chip, property type, area/price and the "View listing →"
+   link — the future agent-referral surface.
+2. **The statistical surfaces are inspectable.** Both analysis fills are
+   `interactiveLayerIds`: pointer cursor over cells, click → a cell popup
+   showing the numbers behind the paint — opportunity score, SVM
+   suitability, Gi* z + confidence class, competitors in cell, residents,
+   mean AADT (tile attributes extended with `aadt_mean`, `population`).
+   One popup at a time (cell clicks deselect sites and vice versa); the
+   surface pill says "click a cell for its statistics".
+3. **One painted door.** The dropdown no longer lists takeaway/café/
+   restaurant separately: `BUSINESS_OPTIONS` = EV + Fuel, plus a single
+   **"Other business types"** consultancy entry (`OTHER_VERTICALS`) that
+   opens `ConsultancyModal`. Hero chips match. The `BusinessType` union
+   keeps all five values — the API/mock still score them; only the UI
+   funnel changed.
+4. **The map responds to criteria.** "Scoring priorities" sliders
+   (traffic/population/competition/accessibility, seeded from the
+   vertical's `VERTICAL_WEIGHTS`, now exported from `lib/scoring.ts`)
+   re-compute every site's composite client-side — identical maths to the
+   server composite, different weight vector, normalised so percentages
+   always sum to 100. Ranking, list, marker colours and numbers update
+   instantly; a "custom weights" tag + reset appear when off-defaults.
+   Honest scope: sliders re-weight the *composite*; the precomputed hex
+   surfaces (D-013/D-015) stay per-vertical — re-weighting those is an M4
+   server-side feature if ever needed.

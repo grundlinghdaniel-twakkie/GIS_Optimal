@@ -198,6 +198,15 @@ Gotchas).
   applies 003 + 004). ETL order: check_db → abs → osm →
   **enrich_ev_chargers** → traffic → **load_listings** → compute_analytics
   (run_all.py updated).
+- **Interactive analysis (D-019, same day)**: listing sale/lease/rent chip +
+  price/area + "View listing" link in site popups
+  (`lease_listings.listing_type`, `SiteListing.listingType`); both hex
+  fills are clickable (`interactiveLayerIds`) → cell-statistics popup
+  (tile attrs gained `aadt_mean`/`population`); dropdown = EV + Fuel + one
+  "Other business types" consultancy entry (`OTHER_VERTICALS` in
+  `lib/sites.ts`); **scoring-priority sliders** re-rank sites + markers
+  live (`VERTICAL_WEIGHTS` exported from `lib/scoring.ts`; composite
+  recomputed client-side, normalised).
 
 ## Architecture
 

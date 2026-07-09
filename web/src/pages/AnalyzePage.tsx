@@ -6,17 +6,19 @@ import SuburbSearch from '../components/SuburbSearch'
 import { Logo } from '../components/Navigation'
 import { FullReportModal, ConsultancyModal, type ModalKind } from '../components/ReportModal'
 import { PRICES } from '../lib/constants'
-import { analyzeArea } from '../lib/scoring'
+import { analyzeArea, VERTICAL_WEIGHTS } from '../lib/scoring'
 import { fetchAnalysis, type DataState } from '../lib/provider'
 import type { PlaceResult } from '../lib/geocode'
 import {
   BUSINESS_OPTIONS,
   COMPETITOR_CATEGORY,
   DEFAULT_BUSINESS,
+  OTHER_VERTICALS,
   scoreColor,
   type AnalysisResult,
   type BusinessType,
   type ScoredSite,
+  type SiteCriteria,
 } from '../lib/sites'
 
 const DEFAULT_AREA: PlaceResult = { label: 'Brisbane', region: 'QLD', lat: -27.4698, lng: 153.0251 }
@@ -72,6 +74,10 @@ export default function AnalyzePage() {
     competitors: true,
     analysis: 'opportunity',
   })
+  // Scoring priorities (D-019): null = the vertical's default weights.
+  // Custom weights re-score and re-rank every site client-side — the map
+  // responds to the sliders instantly.
+  const [weights, setWeights] = useState<SiteCriteria | null>(null)
 
   // Instant first paint from the offline mock, upgraded by the live API
   // as soon as it responds (provider seam, D-006).
@@ -106,19 +112,37 @@ export default function AnalyzePage() {
   }
 
   const handleBusinessChange = (b: BusinessType) => {
-    const option = BUSINESS_OPTIONS.find(o => o.value === b)!
     setDropdownOpen(false)
-    // Painted doors (D-016): non-fuel/EV verticals go to consultancy
-    if (option.tier === 'consult') {
-      setModal('consult')
-      return
-    }
     setBusinessType(b)
+    setWeights(null) // back to the vertical's tuned weights
     runAnalysis(area, b)
   }
 
   const selectedBusiness = BUSINESS_OPTIONS.find(b => b.value === businessType)!
-  const sites = analysis.sites
+
+  // Sites re-scored by the active priorities (D-019). Criteria are 0–100 per
+  // site, so the composite is recomputable client-side with any weights —
+  // identical maths to the server composite, just a different weight vector.
+  const activeWeights = weights ?? VERTICAL_WEIGHTS[businessType]
+  const sites = useMemo(() => {
+    if (!weights) return analysis.sites
+    const total =
+      weights.traffic + weights.population + weights.competition + weights.accessibility
+    if (total <= 0) return analysis.sites
+    return [...analysis.sites]
+      .map(s => ({
+        ...s,
+        score: Math.round(
+          (s.criteria.traffic * weights.traffic +
+            s.criteria.population * weights.population +
+            s.criteria.competition * weights.competition +
+            s.criteria.accessibility * weights.accessibility) /
+            total,
+        ),
+      }))
+      .sort((a, b) => b.score - a.score)
+  }, [analysis, weights])
+
   const selectedSite: ScoredSite | undefined = useMemo(
     () => sites.find(s => s.id === selectedId),
     [sites, selectedId],
@@ -190,33 +214,48 @@ export default function AnalyzePage() {
                   <button
                     key={opt.value}
                     onClick={() => handleBusinessChange(opt.value)}
-                    className={`w-full px-4 py-3 text-left transition text-sm flex items-start gap-3 ${
+                    className={`w-full px-4 py-3 text-left transition text-sm flex items-start gap-3 hover:bg-white/5 ${
                       businessType === opt.value ? 'bg-emerald-400/10' : ''
-                    } ${opt.tier === 'consult' ? 'opacity-60 hover:opacity-90 hover:bg-white/[0.03]' : 'hover:bg-white/5'}`}
+                    }`}
                   >
-                    <span className={`text-lg ${opt.tier === 'consult' ? 'grayscale-[55%]' : ''}`}>{opt.icon}</span>
+                    <span className="text-lg">{opt.icon}</span>
                     <span className="flex-1 min-w-0">
-                      <span className={`font-medium flex items-center gap-2 ${opt.tier === 'consult' ? 'text-slate-400' : ''}`}>
+                      <span className="font-medium flex items-center gap-2">
                         {opt.label}
                         {businessType === opt.value && <Check size={13} className="text-emerald-400" />}
-                        {opt.tier === 'consult' && (
-                          <span className="ml-auto flex items-center gap-1.5 shrink-0">
-                            <Lock size={11} className="text-slate-400" />
-                            <span className="text-[10px] font-bold text-slate-300 bg-white/5 border border-white/15 rounded-full px-2 py-0.5">
-                              Consultancy
-                            </span>
-                          </span>
-                        )}
                       </span>
                       <span className="text-xs text-slate-500">{opt.description}</span>
                     </span>
                   </button>
                 ))}
+                {/* The one painted door (D-019): every other vertical,
+                    categorised together — straight to consultancy */}
+                <button
+                  onClick={() => {
+                    setDropdownOpen(false)
+                    setModal('consult')
+                  }}
+                  className="w-full px-4 py-3 text-left transition text-sm flex items-start gap-3 border-t border-white/5 opacity-70 hover:opacity-100 hover:bg-white/[0.03]"
+                >
+                  <span className="text-lg grayscale-[45%]">{OTHER_VERTICALS.icon}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="font-medium flex items-center gap-2 text-slate-300">
+                      {OTHER_VERTICALS.label}
+                      <span className="ml-auto flex items-center gap-1.5 shrink-0">
+                        <Lock size={11} className="text-slate-400" />
+                        <span className="text-[10px] font-bold text-slate-300 bg-white/5 border border-white/15 rounded-full px-2 py-0.5">
+                          Consultancy
+                        </span>
+                      </span>
+                    </span>
+                    <span className="text-xs text-slate-500">{OTHER_VERTICALS.description}</span>
+                  </span>
+                </button>
                 <div className="px-4 py-2.5 bg-slate-950/60 border-t border-white/5">
                   <p className="text-[11px] text-slate-500">
                     <span className="text-emerald-300">Fuel & EV</span> is the product —
-                    free preview, ${PRICES.report} comprehensive report. Other
-                    verticals are professional consultancy engagements.
+                    free preview, ${PRICES.report} comprehensive report. Everything
+                    else is a professional consultancy engagement.
                   </p>
                 </div>
               </div>
@@ -289,6 +328,59 @@ export default function AnalyzePage() {
               </button>
             ))}
           </div>
+
+          {/* Scoring priorities (D-019): drag to re-weight the composite —
+              scores, ranking and map markers respond instantly */}
+          <div className="mt-4">
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-xs text-slate-500">
+                Scoring priorities — drag to re-rank live
+              </label>
+              {weights && (
+                <button
+                  onClick={() => setWeights(null)}
+                  className="text-[11px] text-emerald-400 hover:text-emerald-300 font-medium"
+                >
+                  Reset to {selectedBusiness.label} defaults
+                </button>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              {(
+                [
+                  { key: 'traffic', label: 'Traffic' },
+                  { key: 'population', label: 'Population' },
+                  { key: 'competition', label: 'Low competition' },
+                  { key: 'accessibility', label: 'Accessibility' },
+                ] as { key: keyof SiteCriteria; label: string }[]
+              ).map(c => {
+                const total =
+                  activeWeights.traffic +
+                  activeWeights.population +
+                  activeWeights.competition +
+                  activeWeights.accessibility
+                return (
+                  <div key={c.key} className="flex items-center gap-2.5 text-xs">
+                    <span className="w-[104px] shrink-0 text-slate-400">{c.label}</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={Math.round(activeWeights[c.key] * 100)}
+                      onChange={e =>
+                        setWeights({ ...activeWeights, [c.key]: Number(e.target.value) / 100 })
+                      }
+                      className="flex-1 h-1 accent-emerald-400 cursor-pointer"
+                      aria-label={`${c.label} weight`}
+                    />
+                    <span className="w-9 text-right font-semibold text-slate-300">
+                      {total > 0 ? Math.round((activeWeights[c.key] / total) * 100) : 0}%
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
         </div>
 
         {/* Results */}
@@ -305,6 +397,11 @@ export default function AnalyzePage() {
                 <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
                   {sites.length} sites — {areaLabel}
                 </h3>
+                {weights && (
+                  <span className="text-[10px] font-semibold text-emerald-300 bg-emerald-400/10 border border-emerald-400/25 rounded-full px-2 py-0.5">
+                    custom weights
+                  </span>
+                )}
               </div>
               <div className="space-y-2">
                 {sites.map((site, i) => (

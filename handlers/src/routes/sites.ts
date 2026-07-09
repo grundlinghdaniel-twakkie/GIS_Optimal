@@ -41,6 +41,7 @@ interface ListingRow extends CandidateRow {
   address: string;
   suburb: string | null;
   property_type: string | null;
+  listing_type: string | null;
   rent_pa: string | null; // pg NUMERIC arrives as string
   area_sqm: string | null;
   url: string | null;
@@ -93,6 +94,7 @@ export default async function sites(app: FastifyInstance) {
             address: l.address,
             suburb: l.suburb ?? undefined,
             propertyType: l.property_type ?? undefined,
+            listingType: l.listing_type ?? undefined,
             rentPa: l.rent_pa != null ? Number(l.rent_pa) : undefined,
             areaSqm: l.area_sqm != null ? Number(l.area_sqm) : undefined,
             url: l.url ?? undefined,

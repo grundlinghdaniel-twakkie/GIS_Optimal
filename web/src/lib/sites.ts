@@ -26,11 +26,13 @@ export interface SiteModel {
   hotspotClass: string
 }
 
-/** An on-market commercial listing behind a candidate site (D-017). */
+/** An on-market commercial listing behind a candidate site (D-017/D-019). */
 export interface SiteListing {
   address: string
   suburb?: string
   propertyType?: string
+  /** sale | lease | rent — advertised on the site popup */
+  listingType?: string
   rentPa?: number
   areaSqm?: number
   url?: string
@@ -70,20 +72,22 @@ export interface BusinessOption {
   label: string
   icon: string
   description: string
-  /** D-016: 'core' = the Fuel & EV product (free preview + $399 report);
-   * 'consult' = painted door — professional consultancy engagement only */
-  tier: 'core' | 'consult'
 }
 
+/** The product (DECISIONS.md D-016): fuel & EV site selection, done deeply.
+ * Every other vertical lives behind the single consultancy entry below. */
 export const BUSINESS_OPTIONS: BusinessOption[] = [
-  // The product (DECISIONS.md D-016): fuel & EV site selection, done deeply
-  { value: 'ev', label: 'EV Charging', icon: '⚡', description: 'Charging hubs, corridor & gap analysis', tier: 'core' },
-  { value: 'fuel', label: 'Fuel Station', icon: '⛽', description: 'Petrol/diesel with convenience store', tier: 'core' },
-  // Painted doors — other verticals via consultancy (D-016)
-  { value: 'takeaway', label: 'Takeaway', icon: '🍔', description: 'Drive-through & roadside food', tier: 'consult' },
-  { value: 'cafe', label: 'Café', icon: '☕', description: 'Coffee shop or café', tier: 'consult' },
-  { value: 'restaurant', label: 'Restaurant', icon: '🍽️', description: 'Sit-down dining', tier: 'consult' },
+  { value: 'ev', label: 'EV Charging', icon: '⚡', description: 'Charging hubs, corridor & gap analysis' },
+  { value: 'fuel', label: 'Fuel Station', icon: '⛽', description: 'Petrol/diesel with convenience store' },
 ]
+
+/** The one painted door (D-016/D-019): all non-fuel/EV verticals,
+ * categorised together — opens the consultancy modal, never an analysis. */
+export const OTHER_VERTICALS = {
+  label: 'Other business types',
+  icon: '🏪',
+  description: 'Takeaway, café, restaurant, retail & more — professional consultancy',
+} as const
 
 export const DEFAULT_BUSINESS: BusinessType = 'ev'
 

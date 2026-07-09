@@ -30,8 +30,9 @@ function seedFrom(lat: number, lng: number, business: BusinessType): number {
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 
 // Composite weights per business type — mirrors the server registry
-// (handlers/src/scoring/verticals.ts); this copy powers the offline mock.
-const WEIGHTS: Record<BusinessType, SiteCriteria> = {
+// (handlers/src/scoring/verticals.ts); powers the offline mock AND seeds the
+// live "scoring priorities" sliders on /analyze (D-019).
+export const VERTICAL_WEIGHTS: Record<BusinessType, SiteCriteria> = {
   takeaway: { traffic: 0.35, population: 0.25, competition: 0.25, accessibility: 0.15 },
   cafe: { traffic: 0.1, population: 0.45, competition: 0.3, accessibility: 0.15 },
   restaurant: { traffic: 0.15, population: 0.4, competition: 0.3, accessibility: 0.15 },
@@ -40,7 +41,7 @@ const WEIGHTS: Record<BusinessType, SiteCriteria> = {
 }
 
 function composite(c: SiteCriteria, business: BusinessType): number {
-  const w = WEIGHTS[business]
+  const w = VERTICAL_WEIGHTS[business]
   return Math.round(
     c.traffic * w.traffic +
       c.population * w.population +
@@ -117,6 +118,7 @@ export function analyzeArea(
       address: `${120 + Math.round(rand() * 800)} ${['Station Rd', 'Main St', 'Enterprise Dr'][i % 3]}`,
       suburb: label,
       propertyType: listingTypes[Math.floor(rand() * listingTypes.length)],
+      listingType: rand() > 0.5 ? 'sale' : 'lease',
       areaSqm: 900 + Math.round(rand() * 3000),
       source: 'sample',
     }

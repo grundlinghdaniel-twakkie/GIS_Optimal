@@ -5,7 +5,8 @@ actually acquire. Two sources, both idempotent (upsert on (source, source_id)):
 
 1. CSV drop folder — every data/listings/*.csv is imported. Columns:
      source, source_id, address, suburb, state, postcode, property_type,
-     rent_pa, area_sqm, url, lat, lng, listed_at (YYYY-MM-DD)
+     listing_type (sale|lease|rent), rent_pa, area_sqm, url, lat, lng,
+     listed_at (YYYY-MM-DD)
    data/listings/sample_qld_commercial.csv ships in the repo as a clearly
    labelled demo set (source='sample') so the pipeline demos end to end.
 
@@ -34,14 +35,16 @@ SCHEMA_SQL = cfg.REPO_ROOT / "db" / "init" / "004_fuel_ev.sql"
 UPSERT_SQL = f"""
     INSERT INTO {cfg.T_LISTINGS}
         (source, source_id, address, suburb, state, postcode, rent_pa,
-         area_sqm, property_type, listed_at, url, status, geom, raw)
-    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'active',
+         area_sqm, property_type, listing_type, listed_at, url, status,
+         geom, raw)
+    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'active',
             ST_SetSRID(ST_MakePoint(%s, %s), 4326), %s)
     ON CONFLICT (source, source_id) DO UPDATE SET
         address = EXCLUDED.address, suburb = EXCLUDED.suburb,
         state = EXCLUDED.state, postcode = EXCLUDED.postcode,
         rent_pa = EXCLUDED.rent_pa, area_sqm = EXCLUDED.area_sqm,
         property_type = EXCLUDED.property_type,
+        listing_type = EXCLUDED.listing_type,
         listed_at = EXCLUDED.listed_at, url = EXCLUDED.url,
         status = 'active', geom = EXCLUDED.geom, raw = EXCLUDED.raw
 """
@@ -68,7 +71,9 @@ def load_csvs(cur) -> int:
                     row.get("address"), row.get("suburb"),
                     row.get("state") or cfg.STATE, row.get("postcode"),
                     _num(row.get("rent_pa")), _num(row.get("area_sqm")),
-                    row.get("property_type"), row.get("listed_at") or None,
+                    row.get("property_type"),
+                    (row.get("listing_type") or "").strip().lower() or None,
+                    row.get("listed_at") or None,
                     row.get("url"), lng, lat,
                     json.dumps({"csv": path.name}),
                 ))
@@ -114,6 +119,7 @@ def load_domain(cur, api_key: str) -> int:
                     None,
                     _num(str((item.get("landArea") or ""))),
                     (item.get("propertyTypes") or [None])[0],
+                    "sale" if mode == "buy" else "lease",
                     None,
                     item.get("listingUrl") or item.get("seoUrl"),
                     lng, lat, json.dumps(item),

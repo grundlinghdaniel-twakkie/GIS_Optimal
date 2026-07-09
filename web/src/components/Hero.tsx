@@ -8,13 +8,11 @@ import { DATA_STATS } from '../lib/constants'
 
 const BRISBANE = { lat: -27.4698, lng: 153.0251 }
 
-// The product is Fuel & EV (D-016); other verticals are consultancy doors
+// The product is Fuel & EV (D-016); everything else is one consultancy door
 const VERTICAL_CHIPS = [
   { icon: '⚡', label: 'EV Charging', consult: false },
   { icon: '⛽', label: 'Fuel', consult: false },
-  { icon: '🍔', label: 'Takeaway', consult: true },
-  { icon: '☕', label: 'Café', consult: true },
-  { icon: '🍽️', label: 'Restaurant', consult: true },
+  { icon: '🏪', label: 'Other business types', consult: true },
 ]
 
 /** Floating product preview — the same deterministic engine the hero map
@@ -131,7 +129,7 @@ export default function Hero() {
                 {v.consult && <Lock size={10} className="text-slate-500" />}
               </span>
             ))}
-            <span className="text-xs text-slate-500 ml-1">Other verticals via consultancy</span>
+            <span className="text-xs text-slate-500 ml-1">via professional consultancy</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-slate-400">

@@ -57,6 +57,9 @@ const LAYERS = {
       "suitability",
       "competitor_count",
       "opportunity",
+      // shown in the click-to-inspect cell popup (D-019)
+      "aadt_mean",
+      "population",
     ],
     minZoom: 6,
     maxZoom: 15,

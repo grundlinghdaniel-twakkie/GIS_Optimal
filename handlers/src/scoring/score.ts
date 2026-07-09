@@ -25,11 +25,13 @@ export interface SiteModel {
   hotspotClass: string;
 }
 
-/** An on-market commercial listing behind a candidate site (D-017). */
+/** An on-market commercial listing behind a candidate site (D-017/D-019). */
 export interface SiteListing {
   address: string;
   suburb?: string;
   propertyType?: string;
+  /** sale | lease | rent — advertised on the site popup */
+  listingType?: string;
   rentPa?: number;
   areaSqm?: number;
   url?: string;

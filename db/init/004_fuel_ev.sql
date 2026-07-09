@@ -12,6 +12,8 @@ CREATE INDEX IF NOT EXISTS pois_subcategory_idx ON cartolith.pois (subcategory);
 ALTER TABLE cartolith.lease_listings ADD COLUMN IF NOT EXISTS url TEXT;
 ALTER TABLE cartolith.lease_listings
     ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active';
+-- sale | lease | rent — advertised on the site popup (D-019)
+ALTER TABLE cartolith.lease_listings ADD COLUMN IF NOT EXISTS listing_type TEXT;
 
 -- DC-fast charger count per analysis cell (feature for fuel/EV reporting).
 ALTER TABLE cartolith.grid_cells

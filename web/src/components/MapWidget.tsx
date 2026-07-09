@@ -1,9 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Map, { NavigationControl, ScaleControl, FullscreenControl, Marker, Popup, Source, Layer } from 'react-map-gl/maplibre'
-import type { MapRef } from 'react-map-gl/maplibre'
+import type { MapLayerMouseEvent, MapRef } from 'react-map-gl/maplibre'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { scoreColor, scoreLabel, type ScoredSite } from '../lib/sites'
 import { BASEMAPS, MAP_ATTRIBUTION, TILE_LAYERS, tileUrlTemplate, type BasemapKey } from '../lib/constants'
+
+/** MVT properties of one analytics hex, shown in the click-to-inspect
+ * popup (D-019). Values come straight from the tile feature. */
+interface CellProps {
+  business: string
+  gi_z: number
+  gi_p: number
+  hotspot_class: string
+  suitability: number
+  competitor_count: number
+  opportunity: number
+  aadt_mean: number
+  population: number
+}
+
+/** Both analysis fills are inspectable; only the visible one yields features. */
+const INSPECTABLE_LAYERS = ['opportunity-fill', 'hotspot-fill']
 
 /** The two analysis surfaces are mutually exclusive by design (D-015):
  * stacked translucent hex fills hide each other and read as one blob. */
@@ -40,6 +57,25 @@ export default function MapWidget({
 }: MapWidgetProps) {
   const mapRef = useRef<MapRef>(null)
   const [basemap, setBasemap] = useState<BasemapKey>('Dark')
+  // Click-to-inspect analysis cell (D-019)
+  const [cell, setCell] = useState<{ lng: number; lat: number; props: CellProps } | null>(null)
+  const [hoveringCell, setHoveringCell] = useState(false)
+
+  const handleMapClick = useCallback(
+    (e: MapLayerMouseEvent) => {
+      const feature = e.features?.[0]
+      if (feature) {
+        onSelectSite(null) // one popup at a time
+        setCell({ lng: e.lngLat.lng, lat: e.lngLat.lat, props: feature.properties as unknown as CellProps })
+      } else {
+        setCell(null)
+      }
+    },
+    [onSelectSite],
+  )
+
+  // Cell popups belong to the surface they were opened on
+  useEffect(() => setCell(null), [layers.analysis, business])
 
   // Re-fit whenever a new analysis lands
   useEffect(() => {
@@ -57,6 +93,7 @@ export default function MapWidget({
 
   const handleMarkerClick = useCallback(
     (site: ScoredSite) => {
+      setCell(null) // one popup at a time
       onSelectSite(site.id)
       mapRef.current?.flyTo({ center: [site.lng, site.lat], duration: 700 })
     },
@@ -73,6 +110,11 @@ export default function MapWidget({
         mapStyle={BASEMAPS[basemap]}
         style={{ width: '100%', height: '100%' }}
         attributionControl={{ compact: true, customAttribution: MAP_ATTRIBUTION }}
+        interactiveLayerIds={INSPECTABLE_LAYERS}
+        cursor={hoveringCell ? 'pointer' : 'grab'}
+        onClick={handleMapClick}
+        onMouseEnter={() => setHoveringCell(true)}
+        onMouseLeave={() => setHoveringCell(false)}
       >
         <NavigationControl position="top-right" />
         <FullscreenControl position="top-right" />
@@ -252,6 +294,75 @@ export default function MapWidget({
           </Marker>
         ))}
 
+        {/* Click-to-inspect analysis cell (D-019): the statistics behind
+            the surface, straight from the tile feature */}
+        {cell && (
+          <Popup
+            longitude={cell.lng}
+            latitude={cell.lat}
+            anchor="top"
+            offset={10}
+            onClose={() => setCell(null)}
+            closeButton
+            maxWidth="270px"
+          >
+            <div className="p-1.5 min-w-[210px]">
+              <p className="text-[10px] font-semibold text-cyan-300 uppercase tracking-wider mb-1.5">
+                Analysis cell · 1 km hex
+              </p>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-2xl font-bold text-white">
+                  {Math.round((cell.props.opportunity ?? 0) * 100)}
+                </span>
+                <span className="text-xs text-slate-400 leading-tight">
+                  opportunity
+                  <br />
+                  score
+                </span>
+                <span
+                  className={`ml-auto text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                    cell.props.hotspot_class?.startsWith('hot')
+                      ? 'bg-red-400/10 text-red-300 border-red-400/25'
+                      : cell.props.hotspot_class?.startsWith('cold')
+                        ? 'bg-blue-400/10 text-blue-300 border-blue-400/25'
+                        : 'bg-slate-700/40 text-slate-400 border-white/10'
+                  }`}
+                >
+                  {cell.props.hotspot_class ?? 'n/a'}
+                </span>
+              </div>
+              <div className="space-y-1 text-xs text-slate-300">
+                <div className="flex justify-between gap-6">
+                  <span className="text-slate-400">SVM suitability</span>
+                  <span className="font-semibold text-white">
+                    {Math.round((cell.props.suitability ?? 0) * 100)}/100
+                  </span>
+                </div>
+                <div className="flex justify-between gap-6">
+                  <span className="text-slate-400">Gi* z-score</span>
+                  <span className="font-semibold text-white">{(cell.props.gi_z ?? 0).toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between gap-6">
+                  <span className="text-slate-400">Competitors in cell</span>
+                  <span className="font-semibold text-white">{cell.props.competitor_count ?? 0}</span>
+                </div>
+                <div className="flex justify-between gap-6">
+                  <span className="text-slate-400">Residents</span>
+                  <span className="font-semibold text-white">
+                    {Math.round(cell.props.population ?? 0).toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-6">
+                  <span className="text-slate-400">Mean AADT</span>
+                  <span className="font-semibold text-white">
+                    {Math.round(cell.props.aadt_mean ?? 0).toLocaleString()}/day
+                  </span>
+                </div>
+              </div>
+            </div>
+          </Popup>
+        )}
+
         {selected && (
           <Popup
             longitude={selected.lng}
@@ -261,7 +372,7 @@ export default function MapWidget({
             onClose={() => onSelectSite(null)}
             closeButton
           >
-            <div className="p-1.5 min-w-[200px]">
+            <div className="p-1.5 min-w-[210px]">
               <p className="font-bold text-white text-sm mb-1.5">{selected.name}</p>
               <span
                 className="inline-block text-xs font-bold px-2 py-0.5 rounded-full text-slate-950 mb-2.5"
@@ -269,6 +380,47 @@ export default function MapWidget({
               >
                 {selected.score} — {scoreLabel(selected.score)}
               </span>
+
+              {/* On-market advert (D-019): what it is, how it's offered, link */}
+              {selected.listing && (
+                <div className="mb-2.5 p-2 rounded-lg bg-amber-400/10 border border-amber-400/30">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-950 bg-amber-300 rounded-full px-1.5 py-px">
+                      {selected.listing.listingType === 'sale'
+                        ? 'For sale'
+                        : selected.listing.listingType === 'rent'
+                          ? 'For rent'
+                          : 'For lease'}
+                    </span>
+                    {selected.listing.propertyType && (
+                      <span className="text-[10px] text-amber-200/90">{selected.listing.propertyType}</span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-200">
+                    {[
+                      selected.listing.areaSqm && `${selected.listing.areaSqm.toLocaleString()} m²`,
+                      selected.listing.rentPa && `$${selected.listing.rentPa.toLocaleString()}/yr`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || selected.listing.address}
+                  </p>
+                  {selected.listing.url ? (
+                    <a
+                      href={selected.listing.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-semibold text-amber-300 hover:text-amber-200"
+                    >
+                      View listing →
+                    </a>
+                  ) : (
+                    selected.listing.source === 'sample' && (
+                      <p className="text-[10px] text-slate-500">Sample listing — live feed pending</p>
+                    )
+                  )}
+                </div>
+              )}
+
               <div className="space-y-1.5 text-xs text-slate-300">
                 <div className="flex justify-between gap-6">
                   <span className="text-slate-400">Traffic (AADT)</span>
@@ -307,6 +459,8 @@ export default function MapWidget({
             {layers.analysis === 'opportunity'
               ? 'SVM-suitable cells nobody serves — build here'
               : 'blue gap → red competitor cluster'}
+            {' · '}
+            <span className="text-cyan-300/90">click a cell for its statistics</span>
           </span>
         </div>
       )}

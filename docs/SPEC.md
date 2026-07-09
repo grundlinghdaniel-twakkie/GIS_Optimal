@@ -235,6 +235,12 @@ on-market listings (D-017); the engine gains OLS and charger-market depth
 - [x] Landing refocus: fuel/EV hero + EV product card, 4-method Methodology
       (adds OLS), pricing tiers Free / **$399 Fuel & EV report** /
       Consultancy (custom), features & comparison copy
+- [x] Interactive analysis (D-019): listing sale/lease/rent advertised in
+      site popups (chip + price/area + link); clickable hex cells with a
+      statistics popup (opportunity, SVM, Gi* z/class, competitors,
+      residents, AADT); one "Other business types" consultancy entry
+      replacing the three food verticals; **live scoring-priority sliders**
+      re-ranking sites and map markers client-side
 - [ ] Owner: Domain API key (free developer signup) → live listings feed
       (NEEDED_FROM_YOU); agent-referral links once live
 - [ ] Grid hosting-capacity layer (Energex/Ergon) — next EV data moat (M4)
