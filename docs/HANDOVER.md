@@ -1,12 +1,13 @@
 # Handover — Cartolith (spatial-cartolith)
 *Last updated: 2026-07-09. For developers and AI assistants continuing this work.*
 
-> Read order for a new session: [SPEC.md](SPEC.md) (what to build, live
-> checklist) → [DECISIONS.md](DECISIONS.md) (D-001…D-018, why everything is
-> the way it is — do not re-derive) → [NEEDED_FROM_YOU.md](NEEDED_FROM_YOU.md)
-> (owner-gated actions) → [ARCHITECTURE_AUDIT.md](ARCHITECTURE_AUDIT.md)
-> (full technical audit with prioritised recommendations) → this file
-> (state, commands, gotchas).
+> Read order for a new session: [WORKLOG.md](WORKLOG.md) (**what happened,
+> session by session — start here for current status**) → [SPEC.md](SPEC.md)
+> (what to build, live checklist) → [DECISIONS.md](DECISIONS.md) (D-001…D-021,
+> why everything is the way it is — do not re-derive) →
+> [NEEDED_FROM_YOU.md](NEEDED_FROM_YOU.md) (owner-gated actions) →
+> [ARCHITECTURE_AUDIT.md](ARCHITECTURE_AUDIT.md) (full technical audit with
+> prioritised recommendations) → this file (state, commands, gotchas).
 
 ## What it is
 
@@ -24,9 +25,12 @@ map. Other verticals are consultancy engagements.
 **Target Domain**: TBD — placeholder `app.spatial-cartolith.example.com`
 **AWS Account**: `447259991240`, Region: `ap-southeast-2`
 **Status**: ✅ M1 + M2 + M2.5 (spatial analytics engine) + **M2.6 (Fuel &
-EV pivot, D-016/D-017/D-018)** complete — the product is fuel & EV site
-selection: on-market listings scored as candidates, Gi*/OLS/SVM statistics
-under the map, other verticals behind consultancy doors.
+EV pivot, D-016/D-017/D-018)** + **M2.7 (layer workspace & geospatial v2,
+D-019…D-021)** complete — the product is fuel & EV site selection:
+on-market listings scored as candidates (water-masked to land),
+Gi*/OLS/SVM statistics painted as four map surfaces, other verticals
+behind consultancy doors. See [WORKLOG.md](WORKLOG.md) for the
+session-by-session record.
 🔶 Not deployed (M3 gates on owner actions: domain, Neon, Stripe, Domain
 API key for live listings).
 **Constraint (owner, 2026-07-09)**: stays fully local (Docker PostGIS) until
@@ -207,6 +211,28 @@ Gotchas).
   `lib/sites.ts`); **scoring-priority sliders** re-rank sites + markers
   live (`VERTICAL_WEIGHTS` exported from `lib/scoring.ts`; composite
   recomputed client-side, normalised).
+
+### Milestone 2.7 (2026-07-09) — layer workspace & geospatial v2 (D-019…D-021)
+
+Two owner-feedback rounds in one day; full task-by-task detail in
+[WORKLOG.md](WORKLOG.md). Headlines:
+
+- **ArcGIS-style workspace** on /analyze: eye-toggle layer list (candidate
+  sites, competitors, traffic, population, income — all unlocked),
+  **Location intelligence** section with four customer-named statistical
+  surfaces: *Opportunity zones* (flagship) · *Demand gap* (OLS regression,
+  new `ols_gap` per cell) · *Suitability model* (SVM) · *Competition
+  hotspots* (Gi*). Scoring weights are internal (owner call) — layer
+  visibility still adapts the model ("scored on visible layers" badge).
+- **Same-origin API**: Vite dev+preview proxy `/sites` + `/tiles` → :3000;
+  `API_BASE` defaults to `''`; tile templates expand via `window.location`
+  (MapLibre needs absolute URLs). Fixes every forwarded-port/tunnel viewer —
+  this was why surfaces "didn't render" for remote browsers.
+- **Water mask**: ABS Mesh Block 2021 'Water' polygons (911 QLD) in
+  `cartolith.water_areas` (`load_abs_water.py`, `db/init/004_water.sql`);
+  both candidate SQLs exclude water — no more sites on river bridges.
+- **Scoring 6 s → ~1.5 s**: `jit=off` on the pg pool (PostGIS JIT
+  pathology; 673 → 205 ms per site-metrics query).
 
 ## Architecture
 
